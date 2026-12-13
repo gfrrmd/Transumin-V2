@@ -1304,6 +1304,61 @@ body.offline-on{padding-top:calc(var(--hdr-h) + 86px + env(safe-area-inset-top,0
   .theme-seg button{font-size:.72rem}
   .data-del{padding:9px 12px}
 }
+
+/* ===== Pengaturan clean: daftar ringkas, kontrol di kanan ===== */
+.set-group{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;animation:rise .4s var(--ease) both}
+.set-group:nth-child(2){animation-delay:50ms}
+.set-group:nth-child(3){animation-delay:100ms}
+.set-row{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;background:none;border:none;font:inherit;color:var(--text);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.set-row.static{cursor:default}
+.set-row + .set-row,.set-panel + .set-row{border-top:1px solid var(--border)}
+.set-row:active:not(.static){background:var(--surface2)}
+.set-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--surface2);color:var(--accent-ink);flex-shrink:0}
+.set-ic .ic{font-size:19px}
+.set-label{flex:1;min-width:0;font-size:.94rem;font-weight:700;line-height:1.3}
+.set-label small{display:block;font-size:.76rem;font-weight:600;color:var(--muted);margin-top:1px}
+.set-value{font-size:.86rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.set-chev{font-size:17px;color:var(--muted);flex-shrink:0;transition:transform .3s var(--ease)}
+.set-chev.open{transform:rotate(180deg)}
+.set-panel{padding:2px 16px 14px;border-top:1px solid var(--border);animation:rise .3s var(--ease) both}
+.set-icon-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--surface2);color:var(--text);border:none;cursor:pointer;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+.set-icon-btn .ic{font-size:18px}
+.set-icon-btn.danger{background:rgba(217,45,32,.1);color:#c81e1e}
+[data-theme="dark"] .set-icon-btn.danger{color:#ff8a7a}
+.set-icon-btn:active{transform:scale(.94)}
+.set-icon-btn:disabled{opacity:.35;cursor:default;transform:none}
+.off-top{display:flex;align-items:center;gap:12px;padding:10px 0 4px}
+.off-desc{flex:1;min-width:0;font-size:.78rem;line-height:1.55;color:var(--muted);font-weight:600}
+.off-all-pill{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;border:none;background:rgba(var(--accent-r),.14);color:var(--accent-ink);font:inherit;font-size:.82rem;font-weight:800;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.off-all-pill .ic{font-size:16px}
+.off-all-pill:active{transform:scale(.96)}
+.off-all-pill:disabled{opacity:.45;cursor:default;transform:none}
+.off-list{display:flex;flex-direction:column}
+.off-row{padding:10px 0;border-top:1px solid var(--border)}
+.off-row:first-child{border-top:none}
+.off-row:last-child{padding-bottom:2px}
+.off-head{display:flex;align-items:center;gap:11px}
+.off-ic{width:36px;height:36px;border-radius:12px}
+.off-ic .ic{font-size:19px}
+.off-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.off-txt b{font-size:.9rem;font-weight:800;line-height:1.25}
+.off-txt small{font-size:.74rem;color:var(--muted);font-weight:600;line-height:1.4}
+.off-txt small.on{color:var(--accent-ink)}
+.off-bar{height:4px;margin-top:9px}
+.off-note{margin-top:10px}
+.set-note{display:flex;gap:9px;align-items:flex-start;margin-top:12px;padding:11px 13px;border-radius:16px;background:rgba(217,119,0,.12);font-size:.8rem;line-height:1.55;font-weight:600;color:var(--text2)}
+.theme-opts{display:flex;flex-direction:column}
+.theme-opt{display:flex;align-items:center;gap:12px;width:100%;padding:14px 6px;background:none;border:none;border-top:1px solid var(--border);font:inherit;font-size:.95rem;font-weight:700;color:var(--text);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.theme-opt:first-child{border-top:none}
+.theme-opt .ic{font-size:21px;color:var(--accent-ink)}
+.theme-opt span{flex:1}
+.theme-opt .theme-check{font-size:19px;opacity:0;transform:scale(.6);transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.theme-opt.active .theme-check{opacity:1;transform:scale(1)}
+/* ===== Kunci zoom iPhone ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body,button,a,input,select,textarea,label{touch-action:manipulation}
+input,select,textarea{font-size:16px !important}
+input::placeholder,textarea::placeholder{font-size:16px}
 </style>
 </head>
 <body>
@@ -1426,52 +1481,50 @@ body.offline-on{padding-top:calc(var(--hdr-h) + 86px + env(safe-area-inset-top,0
 </section>
 <!-- ===== TAB: PENGATURAN ===== -->
 <section class="page" id="pagePengaturan" hidden>
-  <div class="set-sec">
-    <div class="set-title"><i class="ph ph-circle-half ic" aria-hidden="true"></i>Tema</div>
-    <div class="set-card">
-      <p class="set-desc">Pilih tampilan terang, gelap, atau ikuti pengaturan HP kamu.</p>
-      <div class="seg theme-seg" id="themeSeg" role="group" aria-label="Pilihan tema">
-        <span class="seg-thumb" id="themeThumb"></span>
-        <button type="button" data-theme-pref="light" onclick="setTheme('light')" aria-pressed="false"><i class="ph ph-sun ic" aria-hidden="true"></i>Terang</button>
-        <button type="button" data-theme-pref="dark" onclick="setTheme('dark')" aria-pressed="false"><i class="ph ph-moon ic" aria-hidden="true"></i>Gelap</button>
-        <button type="button" data-theme-pref="system" onclick="setTheme('system')" aria-pressed="false"><i class="ph ph-device-mobile ic" aria-hidden="true"></i>Ikuti sistem</button>
+  <div class="set-group">
+    <button type="button" class="set-row" onclick="openThemeSheet()" aria-haspopup="dialog">
+      <span class="set-ic"><i class="ph ph-circle-half ic" aria-hidden="true"></i></span>
+      <span class="set-label">Tema</span>
+      <span class="set-value" id="themeValue">Ikuti sistem</span>
+      <i class="ph ph-caret-down ic set-chev" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="set-row" id="offToggle" onclick="toggleOfflinePanel()" aria-expanded="false">
+      <span class="set-ic"><i class="ph ph-cloud-arrow-down ic" aria-hidden="true"></i></span>
+      <span class="set-label">Data offline</span>
+      <span class="set-value" id="offSummary">Belum diunduh</span>
+      <i class="ph ph-caret-down ic set-chev" id="offChev" aria-hidden="true"></i>
+    </button>
+    <div class="set-panel" id="offPanel" hidden>
+      <div class="off-top">
+        <p class="off-desc">Unduh jadwal supaya tetap bisa dibuka tanpa internet. Tanggal unduh selalu ditampilkan.</p>
+        <button type="button" class="off-all-pill" id="offAllBtn" onclick="downloadAllOffline()"><i class="ph ph-cloud-arrow-down ic" aria-hidden="true"></i><span>Unduh semua</span></button>
       </div>
-    </div>
-  </div>
-
-  <div class="set-sec">
-    <div class="set-title"><i class="ph ph-cloud-arrow-down ic" aria-hidden="true"></i>Data offline</div>
-    <div class="set-card">
-      <p class="set-desc">Unduh data jadwal ke HP kamu supaya Transumin tetap bisa dibuka dan countdown tetap jalan tanpa internet. Data yang tersimpan adalah jadwal, bukan posisi kendaraan langsung — tanggal unduhnya selalu ditampilkan supaya kamu tahu seberapa baru datanya.</p>
-      <button type="button" class="btn-primary off-all" id="offAllBtn" onclick="downloadAllOffline()"><i class="ph ph-cloud-arrow-down ic" aria-hidden="true"></i><span>Unduh semua</span></button>
       <div class="off-list" id="offList"></div>
       <div id="offNote"></div>
     </div>
   </div>
 
-  <div class="set-sec">
-    <div class="set-title"><i class="ph ph-database ic" aria-hidden="true"></i>Data saya</div>
-    <div class="set-card">
-      <div class="data-row">
-        <span class="data-ic"><i class="ph ph-clock-counter-clockwise ic" aria-hidden="true"></i></span>
-        <span class="data-txt"><b>Riwayat pencarian</b><small id="recentCount">Kosong</small></span>
-        <button type="button" class="data-del" id="clearRecentBtn" onclick="askClearRecent()"><i class="ph ph-trash ic" aria-hidden="true"></i>Hapus</button>
-      </div>
-      <div class="data-row">
-        <span class="data-ic"><i class="ph-fill ph-star ic" aria-hidden="true"></i></span>
-        <span class="data-txt"><b>Favorit</b><small id="favCount">Kosong</small></span>
-        <button type="button" class="data-del" id="clearFavBtn" onclick="askClearFavorites()"><i class="ph ph-trash ic" aria-hidden="true"></i>Hapus</button>
-      </div>
+  <div class="set-group">
+    <div class="set-row static">
+      <span class="set-ic"><i class="ph ph-clock-counter-clockwise ic" aria-hidden="true"></i></span>
+      <span class="set-label">Hapus riwayat<small id="recentCount">Kosong</small></span>
+      <button type="button" class="set-icon-btn danger" id="clearRecentBtn" onclick="askClearRecent()" aria-label="Hapus riwayat pencarian"><i class="ph ph-trash ic" aria-hidden="true"></i></button>
+    </div>
+    <div class="set-row static">
+      <span class="set-ic"><i class="ph-fill ph-star ic" aria-hidden="true"></i></span>
+      <span class="set-label">Hapus favorit<small id="favCount">Kosong</small></span>
+      <button type="button" class="set-icon-btn danger" id="clearFavBtn" onclick="askClearFavorites()" aria-label="Hapus favorit"><i class="ph ph-trash ic" aria-hidden="true"></i></button>
     </div>
   </div>
 
-  <div class="set-sec">
-    <div class="set-title"><i class="ph ph-info ic" aria-hidden="true"></i>Tentang</div>
-    <div class="set-card">
-      <div class="about-row">
-        <i class="ph ph-gear ic" aria-hidden="true"></i>
-        <div><b>Transumin versi 0.12.0</b><small>Jadwal KRL, Transjakarta, Mikrotrans, MRT, dan LRT dalam satu tempat.</small></div>
-      </div>
+  <div class="set-group">
+    <button type="button" class="set-row" id="aboutToggle" onclick="toggleAboutPanel()" aria-expanded="false">
+      <span class="set-ic"><i class="ph ph-info ic" aria-hidden="true"></i></span>
+      <span class="set-label">Tentang</span>
+      <span class="set-value">Versi 0.12.0</span>
+      <i class="ph ph-caret-down ic set-chev" id="aboutChev" aria-hidden="true"></i>
+    </button>
+    <div class="set-panel" id="aboutPanel" hidden>
       <div class="about-row">
         <i class="ph ph-train ic" aria-hidden="true"></i>
         <div><b>Jadwal KRL</b><small>Gapeka 2026 edisi 7 Desember 2026.</small></div>
@@ -1562,6 +1615,25 @@ body.offline-on{padding-top:calc(var(--hdr-h) + 86px + env(safe-area-inset-top,0
     <div class="sheet-actions">
       <button type="button" class="btn-soft" onclick="closeConfirm()">Batal</button>
       <button type="button" class="btn-danger" id="confirmYes" onclick="runConfirm()"><i class="ph ph-trash ic" aria-hidden="true"></i><span id="confirmYesLabel">Hapus</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- PILIH TEMA (sheet custom, bukan picker bawaan) -->
+<div class="sheet-overlay" id="themeOverlay" onclick="handleThemeClick(event)">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="themeSheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="themeSheetTitle"><i class="ph ph-circle-half ic" aria-hidden="true"></i><span>Tema</span></div>
+    <div class="theme-opts">
+      <button type="button" class="theme-opt" data-theme-pref="light" onclick="pickTheme('light')" aria-pressed="false">
+        <i class="ph ph-sun ic" aria-hidden="true"></i><span>Terang</span><i class="ph ph-check ic theme-check" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="theme-opt" data-theme-pref="dark" onclick="pickTheme('dark')" aria-pressed="false">
+        <i class="ph ph-moon ic" aria-hidden="true"></i><span>Gelap</span><i class="ph ph-check ic theme-check" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="theme-opt" data-theme-pref="system" onclick="pickTheme('system')" aria-pressed="false">
+        <i class="ph ph-device-mobile ic" aria-hidden="true"></i><span>Ikuti sistem</span><i class="ph ph-check ic theme-check" aria-hidden="true"></i>
+      </button>
     </div>
   </div>
 </div>
@@ -4805,16 +4877,47 @@ function applyTheme(pref){
     (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const meta = document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content', dark ? '#0b0f0d' : '#16a34a');
-  const order = ['light','dark','system'];
-  document.querySelectorAll('#themeSeg button').forEach(btn => {
+  const labels = { light:'Terang', dark:'Gelap', system:'Ikuti sistem' };
+  const val = $('themeValue');
+  if(val) val.textContent = labels[pref] || labels.system;
+  document.querySelectorAll('.theme-opt').forEach(btn => {
     const on = btn.dataset.themePref === pref;
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
-    const icEl = btn.querySelector('.ic');
-    if(icEl){ icEl.classList.toggle('ph-fill', on); icEl.classList.toggle('ph', !on); }
   });
-  const thumb = $('themeThumb');
-  if(thumb) thumb.style.transform = `translateX(${Math.max(0, order.indexOf(pref))*100}%)`;
+}
+function openThemeSheet(){
+  const ov = $('themeOverlay');
+  ov.classList.remove('closing'); ov.classList.add('open');
+}
+function closeThemeSheet(){
+  const ov = $('themeOverlay');
+  if(ov) closeOverlayAnimated(ov);
+}
+function handleThemeClick(e){
+  if(e.target === $('themeOverlay')) closeThemeSheet();
+}
+function pickTheme(pref){
+  setTheme(pref);
+  closeThemeSheet();
+}
+function togglePanel(panelId, chevId, btnId){
+  const panel = $(panelId), chev = $(chevId), btn = $(btnId);
+  if(!panel) return;
+  const open = panel.hidden;
+  panel.hidden = !open;
+  if(chev) chev.classList.toggle('open', open);
+  if(btn) btn.setAttribute('aria-expanded', String(open));
+}
+function toggleOfflinePanel(){ togglePanel('offPanel','offChev','offToggle'); }
+function toggleAboutPanel(){ togglePanel('aboutPanel','aboutChev','aboutToggle'); }
+function closeSettingsPanels(){
+  [['offPanel','offChev','offToggle'],['aboutPanel','aboutChev','aboutToggle']].forEach(([p,c,b]) => {
+    const panel = $(p); if(panel) panel.hidden = true;
+    const chev = $(c); if(chev) chev.classList.remove('open');
+    const btn = $(b); if(btn) btn.setAttribute('aria-expanded','false');
+  });
+  closeThemeSheet();
 }
 function setTheme(pref){
   try{ localStorage.setItem(THEME_KEY, pref); }catch(e){}
@@ -4993,27 +5096,27 @@ function renderOfflineList(){
     const busy = offlineBusy === m.id;
     const anyBusy = !!offlineBusy;
     const size = meta && meta.size ? meta.size : offlineSize(m.id);
-    let status;
-    if(busy) status = `<span class="off-status busy">${ic('refresh')}Mengunduh… ${offlineProgress}%</span>`;
-    else if(meta) status = `<span class="off-status on">${icf('check-circle')}Tersimpan</span>`;
-    else status = `<span class="off-status">Belum diunduh</span>`;
-    const sub = meta && !busy
-      ? `${fmtSize(size)} · diunduh ${fmtDateWIB(meta.at)}`
-      : `${m.desc} · ukuran data ± ${fmtSize(size)}`;
+    let sub, subClass = '';
+    if(busy) sub = `Mengunduh… ${offlineProgress}%`;
+    else if(meta){ sub = `Tersimpan · ${fmtSize(size)} · ${fmtDateWIB(meta.at)}`; subClass = 'on'; }
+    else sub = `${m.desc} · ± ${fmtSize(size)}`;
     const actions = meta
-      ? `<button type="button" class="off-btn ghost" ${anyBusy ? 'disabled' : ''} onclick="downloadOffline('${m.id}')">${ic('download')}Perbarui</button>
-         <button type="button" class="off-btn danger" ${anyBusy ? 'disabled' : ''} onclick="deleteOffline('${m.id}')">${ic('trash')}Hapus</button>`
-      : `<button type="button" class="off-btn" ${anyBusy ? 'disabled' : ''} onclick="downloadOffline('${m.id}')">${ic('download')}Unduh</button>`;
+      ? `<button type="button" class="set-icon-btn" ${anyBusy ? 'disabled' : ''} onclick="downloadOffline('${m.id}')" aria-label="Perbarui data ${m.name}">${ic('refresh')}</button>
+         <button type="button" class="set-icon-btn danger" ${anyBusy ? 'disabled' : ''} onclick="deleteOffline('${m.id}')" aria-label="Hapus data offline ${m.name}">${ic('trash')}</button>`
+      : `<button type="button" class="set-icon-btn" ${anyBusy ? 'disabled' : ''} onclick="downloadOffline('${m.id}')" aria-label="Unduh data ${m.name}">${ic('download')}</button>`;
     return `<div class="off-row">
       <div class="off-head">
         <span class="off-ic" style="--oc:${m.color}">${icf(m.icon)}</span>
-        <span class="off-txt"><b>${m.name}</b><small>${sub}</small></span>
-        ${status}
+        <span class="off-txt"><b>${m.name}</b><small class="${subClass}">${sub}</small></span>
+        ${actions}
       </div>
       ${busy ? `<div class="off-bar" role="progressbar" aria-valuenow="${offlineProgress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${offlineProgress}%"></i></div>` : ''}
-      <div class="off-actions">${actions}</div>
     </div>`;
   }).join('');
+  const saved = OFFLINE_MODES.filter(m => offlineMeta[m.id]).length;
+  const summary = $('offSummary');
+  if(summary) summary.textContent = offlineBusy ? 'Mengunduh…'
+    : saved ? `${saved} dari ${OFFLINE_MODES.length} tersimpan` : 'Belum diunduh';
   const allBtn = $('offAllBtn');
   if(allBtn){
     allBtn.disabled = !!offlineBusy;
@@ -5184,6 +5287,7 @@ function renderPengaturan(){
 }
 function resetPengaturan(){
   closeConfirm();
+  closeSettingsPanels();
   offlineNote = null;
   renderPengaturan();
 }
@@ -5212,6 +5316,9 @@ function tickSecond(){
   if(typeof tjTick === 'function') tjTick();
 }
 function fullRefresh(){ updateClock(); if(selType === 'krl' && curStation) render(); }
+
+/* Cegah pinch-zoom di iPhone (gesturestart khas Safari) */
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive:false });
 
 /* ===== INIT ===== */
 updateClock();
