@@ -8,4 +8,4 @@ const trips = readdirSync(dir + '/schedules').flatMap(f => load('schedules/' + f
 const data = { trips, calendar: load('calendar.json'), calendar_dates: load('calendar_dates.json') };
 console.log(`${op} ${name}: ${stops.length} stop`);
 for (const d of nextDepartures(data, stops.map(s => s.id), when ? new Date(when) : new Date()))
-  console.log(`  ${d.route} → ${d.headsign}: ${d.type === "estimated" ? `±${d.minutes} mnt, headway ${Math.round(d.headway / 60)} mnt (estimasi)` : `${d.minutes} mnt (terjadwal)`}`);
+  console.log(`  ${d.route} → ${d.headsign}${d.tripName && op === 'krl' ? ' (KA ' + d.tripName + ')' : ''}: ${d.type === "estimated" ? `±${d.minutes} mnt, headway ${Math.round(d.headway / 60)} mnt (estimasi)` : `${d.minutes} mnt (terjadwal)`}`);

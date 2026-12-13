@@ -43,18 +43,29 @@ export function toSeconds(t) {
 export function validate(g) {
   const issues = {}, add = (k, id) => { (issues[k] ??= { count: 0, examples: [] }).count++; if (issues[k].examples.length < 3) issues[k].examples.push(id); };
   const index = (rows, key) => { const m = new Map(); for (const r of rows) { if (!r[key]) add('id_kosong_' + key, ''); else if (m.has(r[key])) add('duplikat_' + key, r[key]); m.set(r[key], r); } return m; };
-  const stops = index(g.stops, 'stop_id'), routes = index(g.routes, 'route_id'), trips = index(g.trips, 'trip_id');
-  const services = new Set([...g.calendar, ...g.calendar_dates].map(r => r.service_id));
-  for (const s of g.stops) {
+  const stops = index(g.stops ?? [], 'stop_id'), routes = index(g.routes ?? [], 'route_id'), trips = index(g.trips ?? [], 'trip_id');
+  const services = new Set([...(g.calendar ?? []), ...(g.calendar_dates ?? [])].map(r => r.service_id));
+  for (const s of g.stops ?? []) {
+    if (!s.stop_name) add('stop_tanpa_nama', s.stop_id);
+    if (s.parent_station && !stops.has(s.parent_station)) add('stop_induk_tidak_dikenal', s.stop_id);
     const la = Number(s.stop_lat), lo = Number(s.stop_lon);
     if (!(la > -7.2 && la < -5.8 && lo > 105.9 && lo < 107.6)) add('koordinat_di_luar_jabodetabek', s.stop_id);
   }
-  for (const t of g.trips) {
+  for (const r of g.routes ?? []) if (!r.route_short_name && !r.route_long_name) add('rute_tanpa_nama', r.route_id);
+  const fares = new Set((g.fare_attributes ?? []).map(f => f.fare_id));
+  for (const f of g.fare_rules ?? []) if (!fares.has(f.fare_id)) add('fare_rule_tanpa_tarif', f.fare_id);
+  for (const f of g.frequencies ?? []) {
+    if (!trips.has(f.trip_id)) add('frekuensi_tanpa_trip', f.trip_id);
+    if (toSeconds(f.start_time) === null || toSeconds(f.end_time) === null || !(+f.headway_secs > 0)) add('frekuensi_tidak_valid', f.trip_id);
+  }
+  for (const t of g.transfers ?? [])
+    if (!stops.has(t.from_stop_id) || !stops.has(t.to_stop_id)) add('transfer_tanpa_halte', `${t.from_stop_id}->${t.to_stop_id}`);
+  for (const t of g.trips ?? []) {
     if (!routes.has(t.route_id)) add('trip_tanpa_rute', t.trip_id);
     if (!services.has(t.service_id)) add('trip_tanpa_kalender', t.trip_id);
   }
   const byTrip = new Map();
-  for (const st of g.stop_times) {
+  for (const st of g.stop_times ?? []) {
     if (!trips.has(st.trip_id)) add('stop_time_tanpa_trip', st.trip_id);
     if (!stops.has(st.stop_id)) add('stop_time_tanpa_halte', st.stop_id);
     if (!byTrip.has(st.trip_id)) byTrip.set(st.trip_id, []);

@@ -16,7 +16,7 @@ export function departuresOn({ trips, calendar, calendar_dates }, stopIds, date)
     if (!on.has(t.service)) continue;
     t.stops.forEach(([stop, , dep, noPickup], i) => {
       if (!ids.has(stop) || i === t.stops.length - 1 || noPickup || dep === null) return;
-      const base = { trip: t.id, route: t.route, headsign: t.headsign, stop };
+      const base = { trip: t.id, route: t.route, headsign: t.headsign, tripName: t.name ?? null, stop };
       if (!t.frequencies?.length) return out.push({ ...base, sec: dep, type: 'scheduled' });
       const offset = dep - t.stops[0][2];
       for (const [start, end, headway, exact] of t.frequencies) {
@@ -46,4 +46,11 @@ export function nextDepartures(data, stopIds, now = new Date(), limit = 4) {
     const key = `${d.route}|${d.headsign}|${d.at.getTime()}`;
     return !seen.has(key) && seen.add(key);
   }).slice(0, limit);
+}
+
+// Keberangkatan pertama/terakhir pada satu hari layanan (detik dari 00:00
+// hari layanan, bisa > 86400). null bila tidak ada layanan hari itu.
+export function dayRange(data, stopIds, date) {
+  const all = departuresOn(data, stopIds, date);
+  return all.length ? { first: all[0].sec, last: all.at(-1).sec, count: all.length } : null;
 }
