@@ -31,7 +31,7 @@
      timeline Cek Rute Manggarai-Bogor */
   --route-line-w:10px; --route-dot-size:10px; --route-dot-end-size:14px;
   --hdr:#fff; --nav:#fff;
-  --r:24px; --r-sm:18px; --hdr-h:50px; --nav-h:68px;
+  --r:24px; --r-sm:18px; --hdr-h:80px; --nav-h:68px;
   --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px -10px rgba(0,0,0,.14);
   --ease:cubic-bezier(.2,.8,.2,1);
 }
@@ -62,21 +62,29 @@ b{font-weight:700}
 .ic.mini{font-size:14px}
 :focus-visible{outline:2px solid var(--green-ink);outline-offset:2px}
 
-/* ===== HEADER ===== */
+/* ===== HEADER BESAR: judul besar rata kiri, baris kecil LIVE · tab · jam ===== */
 .header{
   position:fixed;top:0;left:0;right:0;z-index:200;
   background:var(--hdr);
   border-bottom:1px solid var(--border);
   border-radius:0 0 22px 22px;
   padding:env(safe-area-inset-top,0px) 16px 0;height:calc(var(--hdr-h) + env(safe-area-inset-top,0px));
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  display:flex;align-items:center;
 }
-.live-badge{display:flex;align-items:center;gap:6px;background:rgba(var(--accent-r),.13);color:var(--accent-ink);font-size:.68rem;font-weight:800;letter-spacing:.08em;padding:5px 11px;border-radius:99px;flex-shrink:0}
-.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);position:relative}
+/* lebar sama dengan kolom konten .page (640px termasuk padding 16px),
+   jadi judul sejajar tepi kiri konten di layar lebar */
+.header-main{width:100%;max-width:608px;margin:0 auto;display:flex;flex-direction:column;gap:3px;animation:rise .45s var(--ease) both}
+.header-title{font-size:1.9rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;text-align:left}
+.header-sub{display:flex;align-items:center;gap:7px;font-size:.82rem;font-weight:600;color:var(--text2);white-space:nowrap;animation:rise .45s .06s var(--ease) both}
+.live-badge{display:inline-flex;align-items:center;gap:6px;color:var(--accent-ink);font-size:.72rem;font-weight:800;letter-spacing:.09em;flex-shrink:0}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);position:relative;flex-shrink:0}
 .live-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--accent);animation:ring 2s var(--ease) infinite}
 @keyframes ring{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.4);opacity:0}}
-.header-title{display:flex;align-items:center;gap:7px;font-size:1rem;font-weight:800;flex:1;justify-content:center;letter-spacing:-.01em}
-.clock{font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.header-sep{color:var(--muted)}
+.header-tab{color:var(--text);font-weight:700}
+.header-tab.swap{animation:tabSwap .3s var(--ease)}
+@keyframes tabSwap{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.clock{font-weight:700;font-variant-numeric:tabular-nums}
 
 /* ===== PAGE ===== */
 .page{padding:16px 16px 8px;max-width:640px;margin:0 auto}
@@ -686,8 +694,8 @@ body{padding-bottom:0}
 .page{padding-bottom:calc(var(--nav-h) + 34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 html,body{max-width:100%}
 img,svg,video{max-width:100%}
-.header-title{min-width:0}
-.header-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-main{min-width:0}
+.header-sub{min-width:0;overflow:hidden}
 .sc-name{min-width:0;overflow-wrap:break-word}
 .hero-top{gap:10px}
 .hero-time{min-width:0}
@@ -729,16 +737,18 @@ img,svg,video{max-width:100%}
 .halte-item{min-height:46px}
 .bnav-item{min-height:54px}
 @media(max-width:430px){
+  :root{--hdr-h:76px}
   .page{padding-left:14px;padding-right:14px;padding-top:14px}
   .header{padding-left:14px;padding-right:14px}
+  .header-title{font-size:1.75rem}
   .bottom-nav{left:12px;right:12px}
 }
 @media(max-width:360px){
+  :root{--hdr-h:72px}
   .page{padding-left:12px;padding-right:12px;padding-top:12px}
-  .header{padding-left:12px;padding-right:12px;gap:8px}
-  .header-title{font-size:.92rem}
-  .clock{min-width:46px;font-size:.92rem}
-  .live-badge{padding:5px 9px}
+  .header{padding-left:12px;padding-right:12px}
+  .header-title{font-size:1.6rem}
+  .header-sub{font-size:.78rem;gap:6px}
   .hero-card{padding:15px 16px 18px}
   .hero-dest{font-size:1.02rem}
   .hero-status{font-size:1.42rem}
@@ -778,8 +788,8 @@ body{
   background:color-mix(in srgb,var(--hdr) 86%,transparent);
   backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
 }
-.clock{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
-.clock .ic{font-size:17px;color:var(--accent-ink)}
+.clock{display:inline-flex;align-items:center;gap:5px}
+.clock .ic{font-size:15px;color:var(--accent-ink)}
 
 /* transisi antarlayar: arah mengikuti urutan tab */
 .page.enter-r{animation:pageInR .38s var(--ease)}
@@ -1154,9 +1164,16 @@ input,select,textarea,.search-input,.jalur-search input,.dir-search input{font-s
 </head>
 <body>
 <header class="header">
-  <div class="live-badge"><span class="live-dot"></span>LIVE</div>
-  <div class="header-title"><span id="headerTitle">Transumin · Jadwal</span></div>
-  <div class="clock"><i class="ph ph-timer ic" aria-hidden="true"></i><span id="clock">--:--</span></div>
+  <div class="header-main">
+    <h1 class="header-title">Transumin</h1>
+    <div class="header-sub">
+      <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+      <span class="header-sep" aria-hidden="true">·</span>
+      <span class="header-tab" id="headerTitle">Jadwal</span>
+      <span class="header-sep" aria-hidden="true">·</span>
+      <span class="clock"><i class="ph ph-timer ic" aria-hidden="true"></i><span id="clock">--:--</span></span>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -1771,7 +1788,11 @@ function onStationCard(){
 }
 function updateHeaderTitle(){
   const t = { jadwal:'Jadwal', rute:'Cek Rute', jalur:'Jalur' }[activeTab] || 'Jadwal';
-  $('headerTitle').textContent = 'Transumin · ' + t;
+  const el = $('headerTitle');
+  if(el.textContent !== t){
+    el.textContent = t;
+    el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+  }
 }
 function pushRecentPick(pick){
   recentPicks = [pick, ...recentPicks.filter(x => favKey(x) !== favKey(pick))].slice(0,8);
