@@ -1,5 +1,30 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Transumin</title><meta name="theme-color" content="#00684a"><link rel="manifest" href="manifest.webmanifest">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css"></head>
-<body><header><a href="#">Transumin</a><small id="net"></small></header><main id="view">Memuat data…</main>
-<nav><a href="#">Cari</a><a href="#rute">Rute</a><a href="#moda">Moda</a><a href="#favorit">Favorit</a><a href="#data">Lainnya</a></nav><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Transumin — Transportasi Jabodetabek</title>
+<meta name="description" content="Jadwal dan perencana perjalanan KRL, MRT, LRT, Transjakarta, dan Mikrotrans se-Jabodetabek.">
+<meta name="theme-color" content="#00684a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#" aria-label="Transumin, ke beranda"><span class="logo" aria-hidden="true">T</span><span>Transumin<small>Transportasi Jabodetabek</small></span></a>
+  <small id="net" role="status"></small>
+</header>
+<main id="view">Memuat data…</main>
+<nav aria-label="Navigasi utama">
+  <a href="#" data-nav="home">Cari</a>
+  <a href="#rute" data-nav="rute">Rute</a>
+  <a href="#moda" data-nav="moda">Moda</a>
+  <a href="#favorit" data-nav="favorit">Favorit</a>
+  <a href="#data" data-nav="data">Lainnya</a>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>

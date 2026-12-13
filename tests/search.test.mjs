@@ -14,3 +14,12 @@ test('cache teks objek tidak mengubah hasil', () => {
   assert.equal(search(items, 'krl manggarai', text)[0].name, 'Manggarai'); // panggilan kedua memakai cache
   assert.equal(search(items, 'blok', x => x.name)[0].name, 'Blok M');
 });
+
+test('awalan stasiun/halte/bus stop dikenali', () => {
+  const items = [{ name: 'Sudirman', op: 'KRL' }, { name: 'Kejaksaan Agung', op: 'Transjakarta' }];
+  const text = s => `${s.name} ${s.op}`;
+  assert.equal(search(items, 'stasiun sudirman', text)[0].name, 'Sudirman');
+  assert.equal(search(items, 'halte kejaksaan agung', text)[0].name, 'Kejaksaan Agung');
+  assert.equal(search(items, 'bus stop kejaksaan', text)[0].name, 'Kejaksaan Agung');
+  assert.equal(search(items, 'sudirman', text)[0].name, 'Sudirman');
+});

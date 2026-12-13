@@ -40,7 +40,7 @@ for (const { op, file, source, g, tables, shapes, issues, byTrip } of parsed) {
     stops: (byTrip.get(t.trip_id) ?? []).map(s => [id(s.stop_id), toSeconds(s.arrival_time), toSeconds(s.departure_time), s.pickup_type === '1' ? 1 : 0, s.drop_off_type === '1' ? 1 : 0]),
     frequencies: (freq.get(t.trip_id) ?? []).map(f => [toSeconds(f.start_time), toSeconds(f.end_time), +f.headway_secs, +f.exact_times || 0]) })));
   save(dir + '/trips.json', [...byRoute.keys()].flatMap(r => JSON.parse(readFileSync(`${dir}/schedules/${encodeURIComponent(r)}.json`)).map(t => ({ ...t, route: id(r) }))));
-  for (const t of ['calendar','calendar_dates','transfers','fare_attributes','fare_rules','agency','attributions']) save(`${dir}/${t}.json`, g[t]);
+  for (const t of ['calendar','calendar_dates','transfers','fare_attributes','fare_rules']) save(`${dir}/${t}.json`, g[t]);
   const categories = {}; for (const r of g.routes) if (r.route_desc) categories[r.route_desc] = (categories[r.route_desc] ?? 0) + 1;
   const agency = g.agency[0] ?? {}, info = g.feed_info[0] ?? {};
   manifest.push({ operator: op, source, file, generated, version: info.feed_version || null,
@@ -52,4 +52,6 @@ for (const { op, file, source, g, tables, shapes, issues, byTrip } of parsed) {
 }
 save('public/data/manifest.json', manifest);
 console.log(JSON.stringify(manifest.map(({ generated, file, ...m }) => m)));
-cpSync('src/lib', 'public/lib', { recursive: true });
+// gtfs.mjs hanya dipakai build (node:fs/zlib), tidak disalin ke browser
+rmSync('public/lib', { recursive: true, force: true });
+cpSync('src/lib', 'public/lib', { recursive: true, filter: src => !src.endsWith('gtfs.mjs') });

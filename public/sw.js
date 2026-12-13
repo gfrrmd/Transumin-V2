@@ -1,5 +1,5 @@
-const V = 'transumin-v9', DATA = 'transumin-data';
-const SHELL = ['./', 'app.css', 'app.js', 'lib/schedule.mjs', 'lib/planner.mjs', 'lib/simulate.mjs', 'lib/search.mjs', 'lib/fare.mjs', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const V = 'transumin-v10', DATA = 'transumin-data';
+const SHELL = ['./', 'app.css', 'app.js', 'lib/schedule.mjs', 'lib/planner.mjs', 'lib/simulate.mjs', 'lib/search.mjs', 'lib/fare.mjs', 'lib/icons.mjs', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 addEventListener('install', e => e.waitUntil((async () => {
   await (await caches.open(V)).addAll(SHELL);
   // Daftar stop dan rute disimpan sejak awal agar pencarian jalan offline.

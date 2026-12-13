@@ -1,5 +1,11 @@
 const clean = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ').trim();
 
+// Awalan jenis tempat yang sering diketik pengguna ("stasiun sudirman",
+// "halte blok m", "bus stop ...") dibuang dari query agar nama tempatnya
+// tetap ketemu, termasuk pemberhentian Mikrotrans.
+const PLACE_PREFIX = /^(stasiun|halte|bus stop|busstop)\s+/;
+const cleanQuery = s => clean(s).replace(PLACE_PREFIX, '');
+
 // jarak edit dengan huruf tertukar, dibandingkan terhadap awalan kata
 function near(q, word, max) {
   if (Math.abs(word.length - q.length) > max && word.length < q.length) return false;
@@ -24,7 +30,7 @@ function scoreClean(q, t) {
 
 // skor: 0 cocok persis sebagian, 1 salah ketik, -1 tidak cocok
 export function score(query, text) {
-  return scoreClean(clean(query), clean(text));
+  return scoreClean(cleanQuery(query), clean(text));
 }
 
 // Teks bersih tiap item di-cache per objek agar pencarian per ketikan tidak
@@ -40,6 +46,6 @@ function cleanOf(item, text) {
 }
 
 export function search(items, query, text, limit = 30) {
-  const q = clean(query);
+  const q = cleanQuery(query);
   return items.map(x => [scoreClean(q, cleanOf(x, text)), x]).filter(r => r[0] >= 0).sort((a, b) => a[0] - b[0] || text(a[1]).length - text(b[1]).length).slice(0, limit).map(r => r[1]);
 }

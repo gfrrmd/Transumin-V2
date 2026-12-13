@@ -3,9 +3,30 @@ import { positions } from './lib/simulate.mjs';
 import { search } from './lib/search.mjs';
 import { journeyFare, formatFare } from './lib/fare.mjs';
 import { plan, walkGraph, dailyTrips, meters } from './lib/planner.mjs';
+import { icon } from './lib/icons.mjs';
 const $ = s => document.querySelector(s), view = $('#view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const OPS = { tj: 'Transjakarta', krl: 'KRL', mrt: 'MRT', lrtj: 'LRT Jakarta', lrtjbd: 'LRT Jabodebek' };
+const modeIcon = op => op === 'tj' ? 'bus' : op === 'krl' ? 'train' : 'tram';
+const hex = c => /^[0-9a-f]{6}$/i.test(c ?? '') ? '#' + c : null;
+const badge = r => {
+  const bg = hex(r?.color) ?? 'var(--g)';
+  let fg = hex(r?.textColor);
+  if (!fg && hex(r?.color)) { const n = parseInt(r.color, 16), lum = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; fg = lum > .62 ? '#12211a' : '#fff'; }
+  return `<span class="badge" style="--c:${bg};--ct:${fg ?? '#fff'}">${esc(r?.code ?? '?')}</span>`;
+};
+const loading = text => `<div class="loading">${icon('route', 'ic ic-lg')}<span>${text}</span><span class="track"></span></div>`;
+const empty = (ic, text) => `<div class="empty">${icon(ic)}<p>${text}</p></div>`;
+const NAV = [['home', 'search', 'Cari'], ['rute', 'route', 'Rute'], ['moda', 'compass', 'Moda'], ['favorit', 'star', 'Favorit'], ['data', 'gear', 'Lainnya']];
+function paintNav() {
+  const h = location.hash.slice(1);
+  const active = h === 'rute' ? 'rute' : h.startsWith('moda') ? 'moda' : h === 'favorit' ? 'favorit' : h === 'data' ? 'data' : 'home';
+  document.querySelectorAll('nav a').forEach(a => {
+    const [key, ic, label] = NAV.find(n => n[0] === a.dataset.nav);
+    a.innerHTML = icon(key === active && ['route', 'compass', 'star'].includes(ic) ? ic + 'Fill' : ic) + `<span>${label}</span>`;
+    if (key === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
 const cache = {}, json = p => cache[p] ??= fetch('data/' + p).then(r => { if (!r.ok) throw new Error(p); return r.json(); }).catch(e => { delete cache[p]; throw e; });
 const favs = () => { try { return JSON.parse(localStorage.getItem('favs')) ?? []; } catch { return []; } };
 const clock = d => d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
@@ -15,8 +36,8 @@ const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catc
 const seen = key => set('recent', [key, ...get('recent', []).filter(k => k !== key)].slice(0, 8));
 const theme = () => document.documentElement.dataset.theme = get('theme', 'auto');
 theme();
-const item = k => k.startsWith('r/') ? `<a class="row" href="#r/${encodeURIComponent(k.slice(2))}"><span>Rute ${esc(k.split(':')[1])}<small>${OPS[k.slice(2).split(':')[0]]}</small></span></a>` : stations.has(k) ? link(stations.get(k)) : '';
-const section = (title, keys) => { const rows = keys.map(item).join(''); return rows && `<h2>${title}</h2>${rows}`; };
+const item = (k, i = 0) => k.startsWith('r/') ? `<a class="row" style="--i:${i}" href="#r/${encodeURIComponent(k.slice(2))}"><span class="tile">${icon(modeIcon(k.slice(2).split(':')[0]))}</span><span>Rute ${esc(k.split(':')[1])}<small>${OPS[k.slice(2).split(':')[0]]}</small></span>${icon('caret', 'ic caret')}</a>` : stations.has(k) ? link(stations.get(k), '', i) : '';
+const section = (title, keys, ic = 'star') => { const rows = keys.map(item).join(''); return rows && `<h2>${icon(ic)}${title}</h2>${rows}`; };
 
 async function load() {
   if (stations) return;
@@ -25,10 +46,10 @@ async function load() {
   stops = lists.flat(); stations = new Map();
   for (const s of stops) { const k = `${s.op}/${s.name}`; if (!stations.has(k)) stations.set(k, { key: k, name: s.name, op: s.op, stops: [] }); stations.get(k).stops.push(s); }
 }
-const link = (s, extra = '') => `<a class="row" href="#s/${encodeURIComponent(s.key)}"><span>${esc(s.name)}<small>${OPS[s.op]}</small></span><b>${extra}</b></a>`;
+const link = (s, extra = '', i = 0) => `<a class="row" style="--i:${i}" href="#s/${encodeURIComponent(s.key)}"><span class="tile">${icon(modeIcon(s.op))}</span><span>${esc(s.name)}<small>${OPS[s.op]}</small></span>${extra ? `<b>${extra}</b>` : ''}${icon('caret', 'ic caret')}</a>`;
 
 function home() {
-  view.innerHTML = `<button id="open" aria-label="Cari halte, stasiun, atau rute"><span id="hint"></span></button><dialog id="search" aria-label="Pencarian"><div class="bar"><input id="q" type="search" aria-label="Cari halte, stasiun, atau rute" placeholder="Nama stasiun atau kode rute" autofocus><button id="close">Tutup</button></div><div id="hits" aria-live="polite"></div></dialog><button id="near">Stasiun di dekat saya</button><select id="radius" aria-label="Radius"><option value="500">Radius 500 m</option><option value="1000">Radius 1 km</option><option value="1500" selected>Radius 1,5 km</option><option value="3000">Radius 3 km</option></select><select id="mode" aria-label="Moda"><option value="">Semua moda</option>${Object.entries(OPS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><div id="out" aria-live="polite"></div><div id="mine">${section('Stasiun utama', [get('home', '')])}${section('Favorit', favs())}${section('Terakhir dilihat', get('recent', []))}</div><h2>Moda</h2><div class="chips">${MODES.map((m, i) => m[1] ? `<a href="#moda/${i}">${m[0]}</a>` : `<span>${m[0]}<small>belum ada data</small></span>`).join('')}</div><h2>Info gangguan</h2><p><small>Belum ada data gangguan langsung yang terverifikasi di aplikasi ini, jadi tidak ada peringatan yang dikarang. Periksa pengumuman resmi operator sebelum berangkat:</small></p><div class="chips">${manifest.filter(m => m.agency?.url).map(m => `<a href="${esc(m.agency.url)}" target="_blank" rel="noopener">${OPS[m.operator]}</a>`).join('')}</div>`;
+  view.innerHTML = `<button id="open" aria-label="Cari halte, stasiun, atau rute">${icon('search')}<span id="hint"></span>${icon('caret', 'ic caret')}</button><dialog id="search" aria-label="Pencarian"><div class="bar"><span class="field">${icon('search')}<input id="q" type="search" aria-label="Cari halte, stasiun, atau rute" placeholder="Nama stasiun atau kode rute" autofocus></span><button id="close" class="ghost">${icon('x')}Tutup</button></div><div id="hits" aria-live="polite"></div></dialog><button id="near">${icon('nav')}Stasiun di dekat saya</button><select id="radius" aria-label="Radius"><option value="500">Radius 500 m</option><option value="1000">Radius 1 km</option><option value="1500" selected>Radius 1,5 km</option><option value="3000">Radius 3 km</option></select><select id="mode" aria-label="Moda"><option value="">Semua moda</option>${Object.entries(OPS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><div id="out" aria-live="polite"></div><div id="mine">${section('Stasiun utama', [get('home', '')], 'home')}${section('Favorit', favs(), 'star')}${section('Terakhir dilihat', get('recent', []), 'clock')}</div><h2>${icon('compass')}Moda</h2><div class="chips">${MODES.map((m, i) => m[1] ? `<a style="--i:${i}" href="#moda/${i}">${icon(MODE_ICONS[i])}${m[0]}</a>` : `<span style="--i:${i}">${icon(MODE_ICONS[i])}${m[0]}<small>belum ada data</small></span>`).join('')}</div><h2>${icon('warning')}Info gangguan</h2><div class="note">${icon('info')}<p><small>Belum ada data gangguan langsung yang terverifikasi di aplikasi ini, jadi tidak ada peringatan yang dikarang. Periksa pengumuman resmi operator sebelum berangkat:</small></p></div><div class="chips">${manifest.filter(m => m.agency?.url).map(m => `<a href="${esc(m.agency.url)}" target="_blank" rel="noopener">${OPS[m.operator]}</a>`).join('')}</div>`;
   const q = $('#q'), out = $('#out'), hits = $('#hits'), hint = $('#hint'), box = $('#search');
   const hints = ['Mau ke mana hari ini?', 'Cari halte atau stasiun', 'Temukan transportasi terdekat'];
   let i = 0; hint.textContent = hints[0];
@@ -46,22 +67,22 @@ function home() {
     const hit = t.length < 2 ? [] : search([...stations.values()], t, x => `${x.name} ${OPS[x.op]}`);
     const exact = lines.filter(r => r.code?.toLowerCase() === t);
     const found = t.length < 2 ? exact : [...new Set([...exact, ...search(lines, t, r => `${r.code} ${r.name} ${OPS[r.op]}`, 10)])];
-    const row = r => `<a class="row" href="#r/${encodeURIComponent(r.id)}"><span>${esc(r.code)}<small>${esc(r.name)}</small></span><b>${OPS[r.op]}</b></a>`;
+    const row = (r, i = 0) => `<a class="row" style="--i:${i}" href="#r/${encodeURIComponent(r.id)}">${badge(r)}<span>${esc(r.name)}<small>${OPS[r.op]}</small></span>${icon('caret', 'ic caret')}</a>`;
     // kode rute persis dulu, lalu stasiun, lalu rute lain
-    hits.innerHTML = exact.map(row).join('') + hit.map(s => link(s)).join('') + found.filter(r => !exact.includes(r)).map(row).join('') || (t.length < 2 ? '' : '<p>Tidak ada yang cocok. Coba nama yang lebih pendek.</p>');
+    hits.innerHTML = exact.map(row).join('') + hit.map((s, i) => link(s, '', i)).join('') + found.filter(r => !exact.includes(r)).map(row).join('') || (t.length < 2 ? empty('search', 'Ketik nama stasiun, halte, atau kode rute.') : empty('search', 'Tidak ada yang cocok. Coba nama yang lebih pendek.'));
   };
   let me = null;
   const drawNear = () => {
     if (!me) return;
     const radius = +$('#radius').value, mode = $('#mode').value;
     const list = [...stations.values()].filter(s => !mode || s.op === mode).map(s => [s, Math.min(...s.stops.map(p => meters(me, p)))]).filter(x => x[1] <= radius).sort((a, b) => a[1] - b[1]).slice(0, 20);
-    out.innerHTML = list.map(([s, d]) => link(s, d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km')).join('') || '<p>Tidak ada halte dalam radius ini. Perbesar radius atau ganti moda.</p>';
+    out.innerHTML = list.map(([s, d], i) => link(s, d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km', i)).join('') || empty('pin', 'Tidak ada halte dalam radius ini. Perbesar radius atau ganti moda.');
   };
   $('#radius').onchange = drawNear;
   $('#mode').onchange = drawNear;
   $('#near').onclick = () => {
     const fail = () => {
-      out.innerHTML = '<p>Lokasi tidak bisa dibaca. Cari nama halte atau stasiun secara manual:</p><button id="manual">Cari manual</button>';
+      out.innerHTML = `<div class="note">${icon('warning')}<p>Lokasi tidak bisa dibaca. Cari nama halte atau stasiun secara manual:</p></div><button id="manual" class="ghost">${icon('search')}Cari manual</button>`;
       $('#manual').onclick = () => { box.showModal(); q.focus(); };
     };
     if (!navigator.geolocation) return fail();
@@ -81,9 +102,9 @@ async function feed(op) {
 }
 async function station(key) {
   const s = stations.get(key);
-  if (!s) return view.innerHTML = '<p>Stasiun tidak ditemukan.</p>';
+  if (!s) return view.innerHTML = empty('pin', 'Stasiun tidak ditemukan.');
   seen(key);
-  view.innerHTML = 'Memuat jadwal…';
+  view.innerHTML = loading('Memuat jadwal…');
   const data = await feed(s.op).catch(() => null);
   if (!data) return view.innerHTML = `<p>Jadwal ${OPS[s.op]} belum tersimpan. Saat online, unduh lewat <a href="#data">Data offline</a>.</p>`;
   const routes = new Map(data.routes.map(r => [r.id, r]));
@@ -105,18 +126,19 @@ async function station(key) {
     .map(x => [x, Math.min(...x.stops.flatMap(a => s.stops.map(b => meters(a, b))))])
     .filter(x => x[1] <= 400).sort((a, b) => a[1] - b[1]).slice(0, 8);
   const m = manifest.find(x => x.operator === s.op);
-  view.innerHTML = `<h1>${esc(s.name)}</h1><p><small>${OPS[s.op]}${m.agency?.name ? ' · ' + esc(m.agency.name) : ''} · ${first.lat.toFixed(5)}, ${first.lon.toFixed(5)}</small></p>
-  <div class="actions"><button id="fav"></button><button id="home"></button></div>
-  <div class="actions"><button id="from">Rencanakan dari sini</button><button id="to">Rencanakan ke sini</button></div>
-  <h2>Keberangkatan berikutnya</h2><div id="deps" aria-live="polite"></div>
+  view.innerHTML = `<div class="hero"><span class="tile">${icon(modeIcon(s.op))}</span><span><h1>${esc(s.name)}</h1><small>${OPS[s.op]}${m.agency?.name ? ' · ' + esc(m.agency.name) : ''} · ${first.lat.toFixed(5)}, ${first.lon.toFixed(5)}</small></span></div>
+  <div class="actions"><button id="fav" class="ghost"></button><button id="home" class="ghost"></button></div>
+  <div class="actions"><button id="from">${icon('route')}Rencanakan dari sini</button><button id="to" class="ghost">${icon('pin')}Rencanakan ke sini</button></div>
+  <h2>${icon('clock')}Keberangkatan berikutnya</h2><div id="deps" aria-live="polite"></div>
   ${range ? `<p><small>Hari ini berangkat pertama ${hhmm(range.first)}, terakhir ${hhmm(range.last)} menurut jadwal${range.last >= 86400 ? ' (lewat tengah malam)' : ''}.</small></p>` : '<p><small>Tidak ada layanan terjadwal hari ini.</small></p>'}
-  <h2>Rute yang melayani</h2>${served.map(r => `<a class="row" href="#r/${encodeURIComponent(r.id)}" style="--c:${/^[0-9a-f]{6}$/i.test(r.color) ? '#' + r.color : 'var(--g)'}"><span>${esc(r.code)}<small>${esc(r.name)}</small></span></a>`).join('') || '<p>Tidak ada rute yang berhenti di sini menurut data.</p>'}
-  ${near.length ? `<h2>Sambungan terdekat</h2><p><small>Jarak garis lurus, estimasi. Akses jalan sebenarnya belum diverifikasi; ini bukan klaim interchange resmi.</small></p>${near.map(([x, d]) => link(x, Math.round(d) + ' m')).join('')}` : ''}
-  <h2>Info stasiun</h2><p><small>${access}<br>ID stop: ${ids.map(id => esc(id.split(':')[1])).join(', ')}${s.stops.some(p => p.code) ? '<br>Kode stop: ' + s.stops.filter(p => p.code).map(p => esc(p.code)).join(', ') : ''}<br>Sumber data: ${esc(m.source)}${m.version ? ' (' + esc(m.version) + ')' : ''}, diproses ${esc(m.generated.slice(0, 10))}. Bukan posisi langsung.</small></p>`;
+  <h2>${icon('list')}Rute yang melayani</h2>${served.map((r, i) => `<a class="row" style="--i:${i}" href="#r/${encodeURIComponent(r.id)}">${badge(r)}<span>${esc(r.name)}<small>${OPS[s.op]}</small></span>${icon('caret', 'ic caret')}</a>`).join('') || empty('list', 'Tidak ada rute yang berhenti di sini menurut data.')}
+  ${near.length ? `<h2>${icon('walk')}Sambungan terdekat</h2><p><small>Jarak garis lurus, estimasi. Akses jalan sebenarnya belum diverifikasi; ini bukan klaim interchange resmi.</small></p>${near.map(([x, d], i) => link(x, Math.round(d) + ' m', i)).join('')}` : ''}
+  <h2>${icon('info')}Info stasiun</h2><p>${icon('wheelchair')} <small style="display:inline">${access}</small><br><small>ID stop: ${ids.map(id => esc(id.split(':')[1])).join(', ')}${s.stops.some(p => p.code) ? '<br>Kode stop: ' + s.stops.filter(p => p.code).map(p => esc(p.code)).join(', ') : ''}<br>Sumber data: ${esc(m.source)}${m.version ? ' (' + esc(m.version) + ')' : ''}, diproses ${esc(m.generated.slice(0, 10))}. Bukan posisi langsung.</small></p>`;
   const favBtn = $('#fav'), homeBtn = $('#home');
   const labels = () => {
-    favBtn.textContent = favs().includes(key) ? 'Hapus dari favorit' : 'Simpan ke favorit';
-    homeBtn.textContent = get('home', '') === key ? 'Lepas sebagai stasiun utama' : 'Jadikan stasiun utama';
+    const on = favs().includes(key);
+    favBtn.innerHTML = icon(on ? 'starFill' : 'star') + (on ? 'Hapus dari favorit' : 'Simpan ke favorit');
+    homeBtn.innerHTML = icon('home') + (get('home', '') === key ? 'Lepas stasiun utama' : 'Jadikan stasiun utama');
   };
   favBtn.onclick = () => { set('favs', favs().includes(key) ? favs().filter(k => k !== key) : [...favs(), key]); labels(); };
   homeBtn.onclick = () => { set('home', get('home', '') === key ? '' : key); labels(); };
@@ -130,23 +152,23 @@ async function station(key) {
     const rows = nextDepartures(data, ids, new Date(), 500).filter(d => {
       if (d.type !== 'estimated') return true;
       const k = d.route + d.headsign; return !seenEst.has(k) && seenEst.add(k);
-    }).slice(0, s.op === 'tj' ? 12 : 8).map(d => {
-      const r = routes.get(d.route), color = /^[0-9a-f]{6}$/i.test(r?.color) ? '#' + r.color : 'var(--g)';
+    }).slice(0, s.op === 'tj' ? 12 : 8).map((d, i) => {
+      const r = routes.get(d.route);
       const when = d.type !== 'estimated' ? `${d.minutes} mnt<small>${clock(d.at)}, terjadwal</small>`
         : d.minutes > d.headway / 60 ? `mulai ±${clock(d.at)}<small>estimasi</small>` : `tiap ±${Math.round(d.headway / 60)} mnt<small>estimasi</small>`;
       const trip = s.op === 'krl' && d.tripName ? ` · KA ${esc(d.tripName)}` : '';
-      return `<a class="row" href="#r/${encodeURIComponent(d.route)}" style="--c:${color}"><span>${esc(r?.code)}<small>${esc(d.headsign)}${trip}</small></span><b>${when}</b></a>`;
+      return `<a class="row" style="--i:${i}" href="#r/${encodeURIComponent(d.route)}">${badge(r)}<span>${esc(d.headsign)}${trip}<small>${OPS[s.op]}</small></span><b>${when}</b></a>`;
     }).join('');
-    $('#deps').innerHTML = rows || '<p>Tidak ada keberangkatan terjadwal sampai besok.</p>';
+    $('#deps').innerHTML = rows || empty('clock', 'Tidak ada keberangkatan terjadwal sampai besok.');
   };
   draw(); timer = setInterval(draw, 30000);
 }
 async function line(id) {
   const op = id.split(':')[0];
-  view.textContent = 'Memuat rute…';
+  view.innerHTML = loading('Memuat rute…');
   const data = await feed(op), r = data.routes.find(x => x.id === id);
   if (location.hash !== '#r/' + encodeURIComponent(id)) return;
-  if (!r) return view.textContent = 'Rute tidak ditemukan.';
+  if (!r) return view.innerHTML = empty('route', 'Rute tidak ditemukan.');
   const patterns = new Map();
   for (const t of data.trips.filter(t => t.route === id)) {
     const k = t.stops.map(s => s[0]).join();
@@ -157,14 +179,15 @@ async function line(id) {
   const color = /^[0-9a-f]{6}$/i.test(r.color) ? '#' + r.color : 'var(--g)';
   const t = s => new Date(s * 1000).toISOString().slice(11, 16);
   const days = [['monday','Sen'],['tuesday','Sel'],['wednesday','Rab'],['thursday','Kam'],['friday','Jum'],['saturday','Sab'],['sunday','Min']];
-  view.innerHTML = `<h1>${esc(r.code)} ${esc(r.name)}</h1><button id="fav"></button><select id="dir" aria-label="Arah dan pola">${list.map((p, i) => `<option value="${i}">${esc(name.get(p[0].stops[0][0]))} ke ${esc(name.get(p[0].stops.at(-1)[0]))} (${p[0].stops.length} stop, ${esc([...new Set(p.map(x => x.service))].join(', '))})</option>`).join('')}</select><div id="info"></div><p id="fare"></p><p><strong>Estimasi, bukan posisi GPS</strong><small id="sim" aria-live="polite"></small></p><ol id="line" style="--c:${color}"></ol>`;
+  const heroBg = hex(r.color) && parseInt(r.color, 16) ? (() => { const n = parseInt(r.color, 16), lum = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; return lum < .62 ? ` style="background:${hex(r.color)}"` : ''; })() : '';
+  view.innerHTML = `<div class="hero"${heroBg}><span class="tile">${icon(modeIcon(op))}</span><span><h1>${esc(r.code)}</h1><small>${esc(r.name)} · ${OPS[op]}</small></span></div><button id="fav" class="ghost"></button><select id="dir" aria-label="Arah dan pola">${list.map((p, i) => `<option value="${i}">${esc(name.get(p[0].stops[0][0]))} ke ${esc(name.get(p[0].stops.at(-1)[0]))} (${p[0].stops.length} stop, ${esc([...new Set(p.map(x => x.service))].join(', '))})</option>`).join('')}</select><div id="info"></div><p id="fare"></p><div class="note">${icon('info')}<p><strong>Simulasi berdasarkan jadwal — estimasi, bukan posisi GPS</strong><small id="sim" aria-live="polite"></small></p></div><ol id="line" style="--c:${color}"></ol>`;
   const key = 'r/' + id, fav = $('#fav');
   seen(key);
-  const label = () => fav.textContent = favs().includes(key) ? 'Hapus dari favorit' : 'Simpan ke favorit';
+  const label = () => { const on = favs().includes(key); fav.innerHTML = icon(on ? 'starFill' : 'star') + (on ? 'Hapus dari favorit' : 'Simpan ke favorit'); };
   fav.onclick = () => { try { localStorage.setItem('favs', JSON.stringify(favs().includes(key) ? favs().filter(k => k !== key) : [...favs(), key])); } catch {} label(); };
   label();
   const prices = data.fare_rules.filter(f => !f.route_id || f.route_id === id.slice(op.length + 1)).map(f => +data.fare_attributes.find(a => a.fare_id === f.fare_id)?.price).filter(Number.isFinite);
-  $('#fare').textContent = formatFare(prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null);
+  $('#fare').innerHTML = icon('ticket') + ' ' + esc(formatFare(prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null));
   let pattern;
   const move = () => {
     const buses = positions(pattern, data.calendar, data.calendar_dates);
@@ -172,7 +195,7 @@ async function line(id) {
     while (marks.length > buses.length) marks.pop().remove();
     buses.forEach((b, i) => {
       let mark = marks[i];
-      if (!mark) { mark = document.createElement('i'); mark.className = 'bus'; mark.style.top = '0%'; }
+      if (!mark) { mark = document.createElement('i'); mark.className = 'bus'; mark.innerHTML = icon(modeIcon(op)); mark.style.top = '0%'; }
       const cell = lineEl.children[b.index];
       if (mark.parentElement !== cell) cell.appendChild(mark);
       // frame berikutnya agar perubahan top benar-benar ditransisikan browser
@@ -187,8 +210,8 @@ async function line(id) {
       ? x.frequencies.flatMap(([a, b, h]) => h > 0 && b > a ? [a, a + Math.floor((b - 1 - a) / h) * h] : [a])
       : [x.stops[0][2]]).filter(x => x !== null);
     const cal = data.calendar.filter(c => pattern.some(x => x.service === c.service_id));
-    $('#info').innerHTML = `<p>Jam layanan ${t(Math.min(...times))}–${t(Math.max(...times))}<small>Hari: ${days.filter(([d]) => cal.some(c => c[d] === '1')).map(d => d[1]).join(', ')}. Lama perjalanan ±${Math.round((first.stops.at(-1)[1] - first.stops[0][2]) / 60)} mnt. Gabungan semua kalender untuk pola ini.</small></p>`;
-    $('#line').innerHTML = first.stops.map(s => `<li><a href="#s/${encodeURIComponent(groupOf.get(s[0]) ?? '')}">${esc(name.get(s[0]))}</a><small>${esc(s[0].split(':')[1])}</small></li>`).join('');
+    $('#info').innerHTML = `<p>${icon('clock')} <strong>Jam layanan ${t(Math.min(...times))}–${t(Math.max(...times))}</strong><small>Hari: ${days.filter(([d]) => cal.some(c => c[d] === '1')).map(d => d[1]).join(', ')}. Lama perjalanan ±${Math.round((first.stops.at(-1)[1] - first.stops[0][2]) / 60)} mnt. Gabungan semua kalender untuk pola ini.</small></p>`;
+    $('#line').innerHTML = first.stops.map((s, i) => `<li style="--i:${i}"><a href="#s/${encodeURIComponent(groupOf.get(s[0]) ?? '')}">${esc(name.get(s[0]))}</a><small>${esc(s[0].split(':')[1])}</small></li>`).join('');
     move();
   };
   $('#dir').onchange = draw; draw(); timer = setInterval(move, 5000);
@@ -196,7 +219,7 @@ async function line(id) {
 function planner() {
   const names = [...new Set(stops.map(s => s.name))];
   const wibNow = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16);
-  view.innerHTML = `<h1>Rencanakan perjalanan</h1><input id="a" list="n" placeholder="Dari" aria-label="Dari"><button id="swap" type="button">Tukar asal dan tujuan</button><input id="b" list="n" placeholder="Ke" aria-label="Ke"><label><small>Waktu berangkat (WIB)</small><input id="when" type="datetime-local" value="${wibNow}"></label><button id="me">Berangkat dari lokasi saya</button><datalist id="n">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button id="go">Cari rute</button><div id="out" aria-live="polite"></div>`;
+  view.innerHTML = `<h1>${icon('route', 'ic ic-lg')} Rencanakan perjalanan</h1><label><small>${icon('pin')} Dari</small><input id="a" list="n" placeholder="Stasiun atau halte asal" aria-label="Dari"></label><button id="swap" type="button" class="ghost">${icon('swap')}Tukar asal dan tujuan</button><label><small>${icon('flag')} Ke</small><input id="b" list="n" placeholder="Stasiun atau halte tujuan" aria-label="Ke"></label><label><small>${icon('clock')} Waktu berangkat (WIB)</small><input id="when" type="datetime-local" value="${wibNow}"></label><button id="me" class="ghost">${icon('nav')}Berangkat dari lokasi saya</button><datalist id="n">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button id="go">${icon('search')}Cari rute</button><div id="out" aria-live="polite"></div>`;
   // jalan pintas dari halaman stasiun: "Rencanakan dari/ke sini"
   if (get('planFrom', '')) { $('#a').value = get('planFrom', ''); set('planFrom', ''); }
   if (get('planTo', '')) { $('#b').value = get('planTo', ''); set('planTo', ''); }
@@ -220,7 +243,7 @@ function planner() {
     const when = $('#when').value;
     const day = when ? when.slice(0, 10) : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const start = when ? (+when.slice(11, 13)) * 3600 + (+when.slice(14, 16)) * 60 : (() => { const l = new Date(Date.now() + 7 * 3600e3); return l.getUTCHours() * 3600 + l.getUTCMinutes() * 60; })();
-    out.textContent = 'Menghitung…';
+    out.innerHTML = loading('Menghitung rute…');
     try {
       const got = await Promise.allSettled(manifest.map(m => feed(m.operator)));
       const feeds = got.filter(g => g.status === 'fulfilled').map(g => g.value);
@@ -234,8 +257,19 @@ function planner() {
       const name = new Map([['me', 'Lokasi saya'], ...stops.map(s => [s.id, s.name])]), code = new Map(feeds.flatMap(f => f.routes.map(r => [r.id, r.code])));
       const t = sec => new Date(Math.round(sec) * 1000).toISOString().slice(11, 16);
       const zones = new Map(stops.map(s => [s.id, s.zone])), byOp = Object.fromEntries(feeds.map(f => [f.op, f]));
+      // graf jarak antarstasiun KRL berurutan untuk tarif berbasis jarak
+      const krlGraph = new Map(), stopById = new Map(stops.map(s => [s.id, s]));
+      for (const trip of byOp.krl?.trips ?? []) for (let i = 0; i + 1 < trip.stops.length; i++) {
+        const [a, b] = [trip.stops[i][0], trip.stops[i + 1][0]];
+        if (!stopById.has(a) || !stopById.has(b)) continue;
+        const km = meters(stopById.get(a), stopById.get(b)) / 1000;
+        for (const [x, y] of [[a, b], [b, a]]) {
+          if (!krlGraph.has(x)) krlGraph.set(x, []);
+          if (!krlGraph.get(x).some(([id]) => id === y)) krlGraph.get(x).push([y, km]);
+        }
+      }
       for (const r of res) {
-        r.fare = journeyFare(r.legs, byOp, zones);
+        r.fare = journeyFare(r.legs, byOp, zones, krlGraph);
         r.walkSec = r.legs.filter(l => l.mode === 'walk').reduce((a, l) => a + (l.arr - l.dep), 0);
         r.modes = [...new Set(r.legs.filter(l => l.mode === 'ride').map(l => OPS[l.route.split(':')[0]] + ' ' + (code.get(l.route) ?? '')))];
         r.points = r.legs.filter(l => l.mode === 'ride').slice(1).map(l => name.get(l.from));
@@ -248,12 +282,12 @@ function planner() {
       const cheap = res.length > 1 && res.every(r => r.fare?.complete && r.fare.min === r.fare.max) ? Math.min(...res.map(r => r.fare.min)) : null;
       const tags = r => [r === recommended && 'Rekomendasi', r.arrival === fastest && 'Tercepat', r.transfers === fewest && 'Transfer paling sedikit', r.fare?.min === cheap && 'Termurah'].filter(Boolean).join(', ');
       const ordered = [...res].sort((a, b) => (b === recommended) - (a === recommended) || a.arrival - b.arrival);
-      out.innerHTML = ordered.map(r => `<section class="card"><h2>${Math.round(r.duration / 60)} mnt, tiba ${t(r.arrival)}${r.arrival >= 86400 ? ' besok' : ''}, ${Math.max(r.transfers, 0)} transfer</h2>
-        <p>${formatFare(r.fare)}<small>${tags(r)}</small></p>
+      out.innerHTML = ordered.map((r, i) => `<section class="card" style="--i:${i}"><h2>${icon('clock')}${Math.round(r.duration / 60)} mnt, tiba ${t(r.arrival)}${r.arrival >= 86400 ? ' besok' : ''}, ${Math.max(r.transfers, 0)} transfer</h2>
+        <p>${icon('ticket')} ${formatFare(r.fare)}<small>${tags(r)}</small></p>
         <p><small>${esc(r.modes.join(' → ') || 'Jalan kaki')}${r.walkSec ? ` · jalan kaki ±${Math.max(1, Math.round(r.walkSec / 60))} mnt` : ''}${r.points.length ? ` · transfer di ${esc(r.points.join(', '))}` : ''}</small></p>
-        <details><summary>Lihat detail</summary>${r.legs.map(l =>
-          `<div class="row"><span>${l.mode === 'walk' ? 'Jalan kaki' + (l.official ? ' (sambungan resmi)' : '') : OPS[l.route.split(':')[0]] + ' ' + esc(code.get(l.route))}<small>${esc(name.get(l.from))} ke ${esc(name.get(l.to))}${l.headsign ? ' · arah ' + esc(l.headsign) : ''}${l.tripName && l.route.startsWith('krl:') ? ' · KA ' + esc(l.tripName) : ''}</small></span><b>${t(l.dep)}–${t(l.arr)}<small>${l.estimated ? 'estimasi' : 'terjadwal'}</small></b></div>`).join('')}</details></section>`).join('')
-        || 'Tidak ada rute dari jadwal pada waktu itu. Coba waktu berangkat lain.';
+        <details><summary>${icon('caret')}Lihat detail</summary>${r.legs.map((l, j) =>
+          `<div class="row" style="--i:${j}"><span class="tile">${icon(l.mode === 'walk' ? 'walk' : modeIcon(l.route.split(':')[0]))}</span><span>${l.mode === 'walk' ? 'Jalan kaki' + (l.official ? ' (sambungan resmi)' : '') : OPS[l.route.split(':')[0]] + ' ' + esc(code.get(l.route))}<small>${esc(name.get(l.from))} ke ${esc(name.get(l.to))}${l.headsign ? ' · arah ' + esc(l.headsign) : ''}${l.tripName && l.route.startsWith('krl:') ? ' · KA ' + esc(l.tripName) : ''}</small></span><b>${t(l.dep)}–${t(l.arr)}<small>${l.estimated ? 'estimasi' : 'terjadwal'}</small></b></div>`).join('')}</details></section>`).join('')
+        || empty('route', 'Tidak ada rute dari jadwal pada waktu itu. Coba waktu berangkat lain.');
       if (res.length > 1) out.insertAdjacentHTML('beforeend', '<p><small>Rekomendasi menyeimbangkan waktu tiba, jumlah transfer, dan jalan kaki. Waktu jalan kaki adalah estimasi garis lurus.</small></p>');
       if (missing.length) out.insertAdjacentHTML('afterbegin', `<p><strong>Hasil tidak lengkap.</strong> Jadwal belum tersimpan: ${missing.join(', ')}.</p>`);
     } catch { out.textContent = 'Jadwal belum tersimpan dan jaringan tidak tersedia. Coba lagi saat online.'; }
@@ -261,11 +295,11 @@ function planner() {
 }
 const FILES = ['stops', 'routes', 'trips', 'calendar', 'calendar_dates', 'fare_attributes', 'fare_rules', 'transfers'];
 async function offline() {
-  if (!('caches' in window)) return view.textContent = 'Browser ini tidak mendukung penyimpanan offline.';
+  if (!('caches' in window)) return view.innerHTML = empty('download', 'Browser ini tidak mendukung penyimpanan offline.');
   const store = await caches.open('transumin-data');
   const have = new Set(await Promise.all(manifest.map(async m => (await store.match(`data/${m.operator}/trips.json`)) ? m.operator : null)));
   if (location.hash !== '#data') return;
-  view.innerHTML = `<h1>Data offline</h1>${manifest.map(m => `<label class="row"><span>${OPS[m.operator]}<small>${esc(m.agency?.name ?? '')} · sumber ${esc(m.source)}${m.version ? ' · versi ' + esc(m.version) : ''}<br>Diproses ${esc(m.generated.slice(0, 10))}. ${have.has(m.operator) ? 'Sudah tersimpan' : 'Belum tersimpan'}</small></span><input type="checkbox" value="${m.operator}" checked></label>`).join('')}<p></p><button id="save">Unduh pilihan</button><button id="del">Hapus data unduhan</button><p id="msg" aria-live="polite"></p><small>Tanpa internet, jadwal memakai salinan ini dan bisa sudah usang.</small><h2>Pengaturan</h2><select id="theme" aria-label="Tema"><option value="auto">Tema mengikuti perangkat</option><option value="light">Tema terang</option><option value="dark">Tema gelap</option></select><button id="clear">Hapus riwayat</button><button id="reset">Hapus favorit dan stasiun utama</button><p id="done" aria-live="polite"></p>`;
+  view.innerHTML = `<h1>${icon('download', 'ic ic-lg')} Data offline</h1>${manifest.map(m => `<label class="row"><span>${OPS[m.operator]}<small>${esc(m.agency?.name ?? '')} · sumber ${esc(m.source)}${m.version ? ' · versi ' + esc(m.version) : ''}<br>Diproses ${esc(m.generated.slice(0, 10))}. ${have.has(m.operator) ? 'Sudah tersimpan' : 'Belum tersimpan'}</small></span><input type="checkbox" value="${m.operator}" checked></label>`).join('')}<p></p><button id="save">${icon('download')}Unduh pilihan</button><button id="del" class="ghost">${icon('trash')}Hapus data unduhan</button><p id="msg" aria-live="polite"></p><small>Tanpa internet, jadwal memakai salinan ini dan bisa sudah usang.</small><h2>${icon('gear')}Pengaturan</h2><select id="theme" aria-label="Tema"><option value="auto">Tema mengikuti perangkat</option><option value="light">Tema terang</option><option value="dark">Tema gelap</option></select><button id="clear" class="ghost">${icon('trash')}Hapus riwayat</button><button id="reset" class="ghost">${icon('trash')}Hapus favorit dan stasiun utama</button><p id="done" aria-live="polite"></p>`;
   $('#theme').value = get('theme', 'auto');
   $('#theme').onchange = e => { set('theme', e.target.value); theme(); };
   $('#clear').onclick = () => { set('recent', []); $('#done').textContent = 'Riwayat dihapus.'; };
@@ -288,6 +322,7 @@ async function offline() {
   };
 }
 const MODES = [['KRL', 'krl'], ['Basoetta'], ['MRT', 'mrt'], ['Transjakarta', 'tj'], ['Mikrotrans', 'tj', 'Mikrotrans'], ['Royaltrans', 'tj', 'Royaltrans'], ['Transjabodetabek', 'tj', 'Transjabodetabek'], ['LRT Jakarta', 'lrtj'], ['LRT Jabodebek', 'lrtjbd']];
+const MODE_ICONS = ['train', 'train', 'tram', 'bus', 'bus', 'bus', 'bus', 'tram', 'tram'];
 async function directory(pick) {
   const all = {};
   await Promise.all(manifest.map(async m => all[m.operator] = await json(m.operator + '/routes.json')));
@@ -295,23 +330,26 @@ async function directory(pick) {
   // "Transjakarta" = semua rute operator selain tiga layanan yang punya daftar sendiri
   const of = ([, op, cat]) => !op ? [] : all[op].filter(r => cat ? r.category === cat : op !== 'tj' || !['Mikrotrans', 'Royaltrans', 'Transjabodetabek'].includes(r.category));
   const mode = MODES[pick];
-  if (!mode) return view.innerHTML = '<h1>Moda</h1>' + MODES.map((m, i) => m[1] ? `<a class="row" href="#moda/${i}"><span>${m[0]}</span><b>${of(m).length} rute</b></a>` : `<div class="row"><span>${m[0]}<small>Belum ada data jadwal terverifikasi</small></span><b>Tidak tersedia</b></div>`).join('');
+  if (!mode) return view.innerHTML = `<h1>${icon('compass', 'ic ic-lg')} Moda</h1>` + MODES.map((m, i) => m[1] ? `<a class="row" style="--i:${i}" href="#moda/${i}"><span class="tile">${icon(MODE_ICONS[i])}</span><span>${m[0]}</span><b>${of(m).length} rute</b>${icon('caret', 'ic caret')}</a>` : `<div class="row" style="--i:${i}"><span class="tile">${icon(MODE_ICONS[i])}</span><span>${m[0]}<small>Belum ada data jadwal terverifikasi</small></span><b>Tidak tersedia</b></div>`).join('');
   const count = !mode[2] && `${manifest.find(m => m.operator === mode[1]).counts.stops} stop dalam data ${OPS[mode[1]]}`;
-  view.innerHTML = `<h1>${mode[0]}</h1>${count ? `<small>${count}</small>` : ''}` + of(mode).sort((a, b) => String(a.code).localeCompare(b.code, 'id', { numeric: true })).map(r => `<a class="row" href="#r/${encodeURIComponent(r.id)}"><span>${esc(r.code)}<small>${esc(r.name)}</small></span></a>`).join('');
+  view.innerHTML = `<h1>${icon(MODE_ICONS[pick], 'ic ic-lg')} ${mode[0]}</h1>${count ? `<small>${count}</small>` : ''}` + of(mode).sort((a, b) => String(a.code).localeCompare(b.code, 'id', { numeric: true })).map((r, i) => `<a class="row" style="--i:${i}" href="#r/${encodeURIComponent(r.id)}">${badge({ ...r, op: mode[1] })}<span>${esc(r.name)}<small>${OPS[mode[1]]}</small></span>${icon('caret', 'ic caret')}</a>`).join('');
 }
 function favorites() {
   const rows = favs().map(k => {
     const inner = k.startsWith('r/')
       ? `<a href="#r/${encodeURIComponent(k.slice(2))}">Rute ${esc(k.split(':')[1])}<small>${OPS[k.slice(2).split(':')[0]]}</small></a>`
       : stations.has(k) ? `<a href="#s/${encodeURIComponent(k)}">${esc(stations.get(k).name)}<small>${OPS[stations.get(k).op]}</small></a>` : '';
-    return inner && `<div class="row"><span>${inner}</span><button class="small" data-remove="${esc(k)}" aria-label="Hapus dari favorit">Hapus</button></div>`;
+    return inner && `<div class="row"><span class="tile">${icon('starFill')}</span><span>${inner}</span><button class="small ghost" data-remove="${esc(k)}" aria-label="Hapus dari favorit">${icon('trash')}Hapus</button></div>`;
   }).join('');
-  view.innerHTML = '<h1>Favorit</h1>' + (rows || '<p>Belum ada. Buka stasiun atau rute lalu pilih Simpan ke favorit.</p>');
+  view.innerHTML = `<h1>${icon('star', 'ic ic-lg')} Favorit</h1>` + (rows || empty('star', 'Belum ada. Buka stasiun atau rute lalu pilih Simpan ke favorit.'));
   view.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => { set('favs', favs().filter(k => k !== b.dataset.remove)); favorites(); });
 }
 async function route() {
   clearInterval(timer);
+  paintNav();
+  view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
   try {
+    if (!stations) view.innerHTML = loading('Memuat data transportasi…');
     await load();
     const h = location.hash.slice(1);
     if (h.startsWith('s/')) await station(decodeURIComponent(h.slice(2)));
@@ -322,9 +360,9 @@ async function route() {
     else if (h === 'data') await offline();
     else if (h === 'favorit') favorites();
     else home();
-  } catch { view.innerHTML = '<p>Data gagal dimuat. Periksa koneksi lalu muat ulang.</p>'; }
+  } catch { view.innerHTML = empty('warning', 'Data gagal dimuat. Periksa koneksi lalu muat ulang.'); }
 }
-const net = () => $('#net').textContent = navigator.onLine ? '' : 'Offline, memakai data tersimpan';
+const net = () => $('#net').innerHTML = navigator.onLine ? '' : icon('warning') + ' Offline, data tersimpan';
 addEventListener('online', net); addEventListener('offline', net); net();
 addEventListener('hashchange', route); route();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

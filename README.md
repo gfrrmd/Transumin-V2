@@ -41,5 +41,6 @@ Konfirmasikan lisensi sebelum repo atau situs dibuka untuk umum. Rincian atribus
 - Aksesibilitas hanya ditampilkan bila field `wheelchair_boarding` GTFS terisi;
   fasilitas lain (lift, eskalator, toilet) tidak tersedia di data.
 - Memakai JavaScript biasa (bukan Astro/TypeScript), Cache Storage +
-  localStorage (bukan IndexedDB), dan belum memakai ikon Phosphor.
+  localStorage (bukan IndexedDB). Ikon antarmuka memakai Phosphor Icons
+  (MIT, tertanam sebagai inline SVG; lihat `THIRD_PARTY_LICENSES.md`).
 - Cakupan per operator: lihat `COVERAGE.md`.

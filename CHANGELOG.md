@@ -2,6 +2,50 @@
 
 Semua perubahan penting proyek dicatat di sini. Format tanggal: YYYY-MM-DD.
 
+## 2026-12-13 — Pencarian awalan, tarif KRL jarak, bersih-bersih kode
+
+### Ditambah
+- Pencarian mengenali awalan jenis tempat: "stasiun sudirman",
+  "halte blok m", "bus stop <pemberhentian Mikrotrans>".
+- Estimasi tarif KRL rumus resmi KAI Commuter berbasis jarak rel
+  (Rp3.000/25 km pertama + Rp1.000/10 km berikutnya); leg KRL bersambung
+  dihitung sekali dari total jarak. Terverifikasi contoh resmi
+  Jakarta Kota–Bogor ±54 km = Rp6.000.
+
+### Dihapus
+- Ikon Phosphor yang tidak terpakai (`dots`, `homeFill`, `gearFill`).
+- `public/lib/gtfs.mjs`: modul khusus build tidak lagi disalin ke browser.
+- Output `agency.json`/`attributions.json` per operator yang tidak dipakai
+  UI (info agency sudah ada di `manifest.json`).
+
+### Diverifikasi
+- `npm run build:data` sukses; `npm test` 32/32 lolos.
+
+## 2026-12-13 — Rombak UI: ikon Phosphor dan animasi
+
+### Ditambah
+- Ikon Phosphor asli (@phosphor-icons/core 2.1.1, MIT) tertanam sebagai
+  inline SVG di `src/lib/icons.mjs` (27 ikon regular + fill untuk keadaan
+  aktif), dipakai di navigasi, pencarian, chip moda, daftar, detail stasiun,
+  rute, perencana, favorit, dan halaman offline. Lisensi di
+  `THIRD_PARTY_LICENSES.md`. Tetap jalan offline tanpa dependensi runtime.
+- Animasi: transisi antarlayar, daftar muncul bertahap (stagger), dialog
+  pencarian meluncur naik, indikator navigasi aktif, penanda kendaraan
+  berdenyut, indikator loading, dan umpan balik sentuh. Semua menghormati
+  `prefers-reduced-motion`.
+- Sistem desain baru di `public/app.css`: token warna terang/gelap, hero
+  stasiun/rute (hero rute memakai warna GTFS), badge rute berwarna dengan
+  teks kontras otomatis, tile ikon moda, dan kartu daftar.
+
+### Diverifikasi
+- `npm run build:data` sukses; `npm test` 28/28 lolos.
+- Aplikasi dijalankan di Chromium headless (viewport HP): beranda, pencarian,
+  stasiun Manggarai, rute Transjakarta 1, perencana Manggarai → Bundaran HI
+  (19 mnt, 1 transfer), direktori moda, dan mode gelap tampil benar tanpa
+  error halaman. Font Overpass dari Google Fonts terblokir di lingkungan uji,
+  jadi screenshot memakai font fallback; di perangkat pengguna font termuat
+  normal.
+
 ## 2026-12-13 — Kelanjutan dari transumin-app-v8.zip
 
 ### Ditambah

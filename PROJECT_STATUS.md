@@ -32,7 +32,7 @@ atau API berbayar. Target deploy: Vercel (`vercel.json`: build
 
 Penyimpangan sadar dari stack pilihan master prompt (sudah dicatat di README
 sebelumnya dan dipertahankan agar tidak menulis ulang): bukan Astro/TypeScript,
-belum ada ikon Phosphor, dan belum memakai IndexedDB.
+ikon Phosphor tertanam sebagai inline SVG (sejak rombak UI 2026-12-13), dan belum memakai IndexedDB.
 
 ## Data yang tersedia (terverifikasi dari isi ZIP sumber)
 
@@ -50,7 +50,7 @@ yang lengkap, tarif integrasi JakLingko, tarif KRL.
 
 ## Fitur yang sudah terimplementasi (terverifikasi)
 
-Verifikasi 13 Des 2026: `npm run build:data` sukses, `npm test` 28/28 lolos,
+Verifikasi 13 Des 2026: `npm run build:data` sukses, `npm test` 32/32 lolos,
 sintaks semua file JS valid, server statis lokal menyajikan `public/` (HTTP 200).
 
 - Pipeline GTFS: unzip (stored/deflate), parser CSV berkutip/BOM/CRLF/Unicode,
@@ -150,11 +150,12 @@ sintaks semua file JS valid, server statis lokal menyajikan `public/` (HTTP 200)
    gzip) padahal JSON per rute sudah tersedia. Planner terukur 140–380 ms di
    desktop untuk contoh antarmoda; di Android kelas menengah bisa lebih lama.
    Datalist perencana berisi ±7.700 nama.
-7. **Penyimpangan stack**: bukan Astro/TypeScript, belum ada ikon Phosphor,
+7. **Penyimpangan stack**: bukan Astro/TypeScript,
    belum memakai IndexedDB (Cache Storage + localStorage). Dipertahankan agar
    tidak menulis ulang implementasi yang bekerja.
-8. **Pengujian UI**: belum ada tes browser otomatis untuk UI/offline/service
-   worker; verifikasi UI manual + pemeriksaan HTTP aset lokal. Mesin
+8. **Pengujian UI**: belum ada tes browser otomatis yang menetap di repo
+   untuk UI/offline/service worker; verifikasi UI dilakukan dengan Chromium
+   headless (screenshot tiap layar + alur perencana) dan pemeriksaan HTTP. Mesin
    transportasi ter-cover 28 tes unit.
 9. `shapes.txt` ada di 4 feed tetapi geometri rute belum dipakai; pathways/
    levels/fare_products/fare_leg_rules/fare_transfer_rules tidak ada di feed
@@ -209,5 +210,5 @@ selalu edit `src/lib`, lalu jalankan `npm run build:data`.
    (`schedules/<route>.json`) dan indeks stop→rute agar tidak memuat
    `trips.json` penuh; pertimbangkan IndexedDB bila dataset tumbuh.
 5. Tambah tes browser otomatis (navigasi, dialog pencarian, offline) dan,
-   bila diinginkan, ikon Phosphor serta migrasi TypeScript secara bertahap
+   bila diinginkan, migrasi TypeScript secara bertahap
    tanpa mengubah perilaku.
