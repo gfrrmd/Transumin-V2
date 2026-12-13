@@ -62,7 +62,7 @@ b{font-weight:700}
 .ic.mini{font-size:14px}
 :focus-visible{outline:2px solid var(--green-ink);outline-offset:2px}
 
-/* ===== HEADER BESAR FLAT: judul besar rata kiri, baris kecil LIVE · tab di kiri, jam teks di kanan ===== */
+/* ===== HEADER BESAR FLAT: baris atas judul besar kiri + jam besar kanan sejajar, baris kecil LIVE · tab di kiri ===== */
 .header{
   position:fixed;top:0;left:0;right:0;z-index:200;
   background:var(--hdr);
@@ -74,7 +74,8 @@ b{font-weight:700}
 /* lebar sama dengan kolom konten .page (640px termasuk padding 16px),
    jadi judul sejajar tepi kiri konten di layar lebar */
 .header-main{width:100%;max-width:608px;margin:0 auto;display:flex;flex-direction:column;gap:3px;animation:rise .45s var(--ease) both}
-.header-title{font-size:1.9rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;text-align:left}
+.header-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.header-title{font-size:1.9rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;text-align:left;min-width:0}
 .header-sub{display:flex;align-items:center;gap:7px;font-size:.82rem;font-weight:600;color:var(--text2);white-space:nowrap;animation:rise .45s .06s var(--ease) both}
 .live-badge{display:inline-flex;align-items:center;gap:6px;color:var(--accent-ink);font-size:.72rem;font-weight:800;letter-spacing:.09em;flex-shrink:0}
 .live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);position:relative;flex-shrink:0}
@@ -84,7 +85,8 @@ b{font-weight:700}
 .header-tab{color:var(--text);font-weight:700}
 .header-tab.swap{animation:tabSwap .3s var(--ease)}
 @keyframes tabSwap{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-.clock{margin-left:auto;font-size:1.15rem;font-weight:800;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)}
+/* jam di baris atas, sejajar baseline judul, tanpa ikon */
+.clock{margin-left:auto;flex-shrink:0;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--text)}
 
 /* ===== PAGE ===== */
 .page{padding:16px 16px 8px;max-width:640px;margin:0 auto}
@@ -482,18 +484,15 @@ b{font-weight:700}
 .sl-list .stop-dir-seg{margin:10px 0 4px}
 .sl-list .dir-sec{border-top:none;padding-top:8px;margin-top:0}
 .sl-list .dir-head{padding:2px 0 8px}
-/* tombol countdown eksplisit per pemberhentian di Jalur: nama halte/stasiun
-   sendiri tidak bisa diketuk, jadi membuka daftar tidak melempar ke Jadwal.
-   Warna teks dicampur ke warna teks halaman agar rute berwarna terang
-   (mis. kuning) tetap terbaca di mode terang maupun gelap. */
-.cd-btn{--cd:var(--rc,var(--lc,var(--accent-ink)));display:inline-flex;align-items:center;gap:5px;flex-shrink:0;min-height:38px;padding:8px 11px;border-radius:99px;background:color-mix(in srgb,var(--cd) 16%,var(--surface));color:color-mix(in srgb,var(--cd) 58%,var(--text));font-size:.72rem;font-weight:800;transition:transform .2s var(--ease),background .2s}
-.cd-btn .ic{font-size:15px}
-.cd-btn:hover{background:color-mix(in srgb,var(--cd) 24%,var(--surface))}
-.cd-btn:active{transform:scale(.94)}
-.halte-item.jalur-stop:hover,.sl-item.jalur-stop:hover{background:transparent}
-.halte-item.jalur-stop:active,.sl-item.jalur-stop:active{transform:none}
-.halte-item.jalur-stop:hover .halte-dot{transform:translateY(-50%)}
-.sl-item.jalur-stop:hover .sl-dot{transform:none}
+/* baris pemberhentian di Jalur adalah tombol penuh: ketuk baris halte/
+   stasiunnya untuk membuka jadwal pemberhentian itu, ditandai chevron
+   ">" di kanan (tanpa pill/tulisan tambahan). Area ketuk selebar baris
+   dan setinggi minimal 48px; hover/active/dot mengikuti baris halte di
+   Jadwal. Pemilih arah dan kepala accordion adalah tombol terpisah di
+   luar baris ini, jadi tidak bentrok. */
+.sl-item.jalur-stop,.halte-item.jalur-stop{width:100%;min-height:48px;text-align:left}
+.sl-item.jalur-stop{border-radius:16px;padding-right:8px}
+.jalur-stop-chev{color:var(--muted);font-size:18px;flex-shrink:0}
 .search-item .route-badge{min-width:46px}
 .si-stop-ic{width:26px;display:grid;place-items:center;color:var(--accent-ink);flex-shrink:0}
 .si-stop-ic .ic{font-size:20px}
@@ -753,6 +752,7 @@ img,svg,video{max-width:100%}
   .page{padding-left:12px;padding-right:12px;padding-top:12px}
   .header{padding-left:12px;padding-right:12px}
   .header-title{font-size:1.6rem}
+  .clock{font-size:1.4rem}
   .header-sub{font-size:.78rem;gap:6px}
   .hero-card{padding:15px 16px 18px}
   .hero-dest{font-size:1.02rem}
@@ -1168,12 +1168,14 @@ input,select,textarea,.search-input,.jalur-search input,.dir-search input{font-s
 <body>
 <header class="header">
   <div class="header-main">
-    <h1 class="header-title">Transumin</h1>
+    <div class="header-top">
+      <h1 class="header-title">Transumin</h1>
+      <span class="clock" id="clock">--:--</span>
+    </div>
     <div class="header-sub">
       <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
       <span class="header-sep" aria-hidden="true">·</span>
       <span class="header-tab" id="headerTitle">Jadwal</span>
-      <span class="clock" id="clock">--:--</span>
     </div>
   </div>
 </header>
@@ -1820,8 +1822,8 @@ function pushRecentPick(pick){
 function goStation(name){ jalurReturn = null; pushRecentPick({ type:'krl', label:name }); selectStation(name); }
 function goHalte(name, keepReturn){ if(!keepReturn) jalurReturn = null; pushRecentPick({ type:'halte', label:name }); openHalte(name); }
 function goRoute(route){ jalurReturn = null; pushRecentPick({ type:'route', label:route.c + ' · ' + route.n, code:route.c }); selectRoute(route); }
-/* Countdown dari Jalur hanya lewat tombol Countdown per pemberhentian;
-   membuka daftar pemberhentiannya sendiri tetap di tab Jalur. */
+/* Jadwal dari Jalur dibuka dengan mengetuk baris pemberhentiannya;
+   membuka daftar pemberhentian rute/jalurnya sendiri tetap di tab Jalur. */
 function goStationFromJalur(name){
   jalurReturn = 'krl';
   pushRecentPick({ type:'krl', label:name });
@@ -2864,7 +2866,7 @@ function toggleMlLine(id){
 }
 function mlStationRowsIdx(idxs){
   return idxs
-    .map(idx => `<div class="sl-item jalur-stop"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(ML_STOPS[idx].n)}</span><small>Stasiun ${escHtml(mlModeName(ML_STOPS[idx].m))}</small></span><button type="button" class="cd-btn" onclick="goMlFromJalur(${idx})" aria-label="Lihat countdown stasiun ${escHtml(ML_STOPS[idx].n)}">${ic('clock')}<span>Countdown</span></button></div>`)
+    .map(idx => `<button type="button" class="sl-item jalur-stop" onclick="goMlFromJalur(${idx})" aria-label="Lihat jadwal stasiun ${escHtml(ML_STOPS[idx].n)}"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(ML_STOPS[idx].n)}</span><small>Stasiun ${escHtml(mlModeName(ML_STOPS[idx].m))}</small></span>${ic('chev-r','jalur-stop-chev')}</button>`)
     .join('');
 }
 function mlStationRows(line, only){
@@ -2936,8 +2938,8 @@ function scrollJalurCard(item){
   }, reduced ? 0 : 420);
 }
 /* Isi expansion rute bus di Jalur: pemilih arah (satu arah tampil),
-   lalu daftar halte berurutan dengan garis+dot seragam. Nama halte tidak
-   bisa diketuk; countdown dibuka lewat tombol Countdown per halte. */
+   lalu daftar halte berurutan dengan garis+dot seragam. Baris halte
+   diketuk untuk membuka jadwal halte itu. */
 function jalurRouteStopsHtml(route){
   const sections = routeDirections(route);
   if(!sections.some(x => x.key === jalurState.openRouteDir))
@@ -2966,12 +2968,12 @@ function jalurRouteStopsHtml(route){
   const rows = slice.map((st, i) => {
     const name = TJ_STOPS[st[0]];
     const offMin = Math.round((st[1] - slice[0][1]) / 60);
-    return `<div class="halte-item jalur-stop${i===0||i===slice.length-1?' term':''}">
+    return `<button type="button" class="halte-item jalur-stop${i===0||i===slice.length-1?' term':''}" onclick="goRouteHalteFromJalur(${route._i},${patIdx},${sec.from + i})" aria-label="Lihat jadwal halte ${escHtml(name)} rute ${escHtml(route.c)}">
       <span class="halte-dot"></span>
       <span class="halte-name"><span>${escHtml(name)}</span><small>Halte</small></span>
       <span class="halte-off">${i===0 ? 'awal' : '+' + offMin + ' mnt'}</span>
-      <button type="button" class="cd-btn" onclick="goRouteHalteFromJalur(${route._i},${patIdx},${sec.from + i})" aria-label="Lihat countdown halte ${escHtml(name)} rute ${escHtml(route.c)}">${ic('clock')}<span>Countdown</span></button>
-    </div>`;
+      ${ic('chev-r','jalur-stop-chev')}
+    </button>`;
   }).join('');
   /* rute putaran satu pola (bus jalan terus lalu kembali ke awal):
      labelnya menyebut kedua ujung putaran, bukan seolah satu arah saja */
@@ -3106,7 +3108,7 @@ function renderJalur(){
   }
 
   /* di dalam KRL: daftar jalur, ketuk jalur -> stasiun dibuka di tempat,
-     countdown lewat tombol Countdown per stasiun */
+     ketuk baris stasiun -> jadwal stasiun itu */
   if(view === 'krl'){
     wrap.innerHTML = jalurBackBar('krl', LINES_DATA.length + ' jalur · ketuk jalur untuk lihat stasiunnya')
       + jalurSearchBox('Cari jalur atau stasiun')
@@ -3598,7 +3600,7 @@ let jalurKrlQ = '';
 function lineStationRows(stations){
   return stations.map(n => {
     const real = Object.keys(DISPLAY_NAME).find(k => DISPLAY_NAME[k] === n) || n;
-    return `<div class="sl-item jalur-stop"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(n)}</span><small>Stasiun</small></span><button type="button" class="cd-btn" onclick="goStationFromJalur('${esc(real)}')" aria-label="Lihat countdown stasiun ${escHtml(n)}">${ic('clock')}<span>Countdown</span></button></div>`;
+    return `<button type="button" class="sl-item jalur-stop" onclick="goStationFromJalur('${esc(real)}')" aria-label="Lihat jadwal stasiun ${escHtml(n)}"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(n)}</span><small>Stasiun</small></span>${ic('chev-r','jalur-stop-chev')}</button>`;
   }).join('');
 }
 /* Dua arah tiap jalur KRL. Umumnya urutan stasiun yang sama dibalik,
