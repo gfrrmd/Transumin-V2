@@ -477,6 +477,11 @@ b{font-weight:700}
 .tj-route-card.open .tj-route-chev{transform:rotate(180deg)}
 .jalur-route-body{border-top:1px solid var(--border);padding-bottom:8px}
 .jalur-route-body .dir-sec{border-top:none;padding-top:10px}
+/* expansion jalur rel (KRL/MRT/LRT) di Jalur: pemilih arah yang sama
+   seperti rute bus, di dalam daftar stasiun */
+.sl-list .stop-dir-seg{margin:10px 0 4px}
+.sl-list .dir-sec{border-top:none;padding-top:8px;margin-top:0}
+.sl-list .dir-head{padding:2px 0 8px}
 /* tombol countdown eksplisit per pemberhentian di Jalur: nama halte/stasiun
    sendiri tidak bisa diketuk, jadi membuka daftar tidak melempar ke Jadwal.
    Warna teks dicampur ke warna teks halaman agar rute berwarna terang
@@ -1379,6 +1384,9 @@ const tjState = { route:null, halte:null, dir:'ALL', showStops:false, stopDir:nu
 const lastHalteByRoute = {}; // rute -> halte terakhir dipilih user (sesi ini)
 const jalurState = { view:null, q:'', cat:'Semua', limit:30,
   openRoute:null, openRouteDir:null, openRouteSegFrom:null };
+/* arah yang ditampilkan di expansion jalur rel Jalur (satu arah per pilihan) */
+let jalurKrlDir = { idx:null, dir:0, segFrom:null };
+let jalurMlDir = { id:null, dir:0, segFrom:null };
 /* view: null=kategori | 'krl' | 'tj' | 'mikro' | 'mrt' | 'lrt';
    openRoute: _i rute bus yang pemberhentiannya sedang terbuka di Jalur
    (hanya satu pada satu waktu), openRouteDir: arah yang ditampilkan */
@@ -1981,6 +1989,17 @@ function routeDirections(r){
         ? [{ key:matchEnd(destA, ends) || destA, pattern:loop, from:0, to:turn+1 },
            { key:matchEnd(destB, ends) || destB, pattern:loop, from:turn, to:loop.stops.length }]
         : [{ key:matchEnd(destA, ends) || destA, pattern:loop, from:0, to:loop.stops.length }];
+      /* label tujuan loop bisa beda ejaan dari nama ujung rute
+         (mis. "Bendungan Hilir" untuk ujung "Benhil", "Perkantoran
+         Soetta" untuk "Perkantoran Soekarno-Hatta"): kaki loop yang
+         tidak cocok dipasangkan ke ujung rute yang belum terpakai,
+         supaya arah baliknya tetap tampil dari data pola loop itu */
+      legs.forEach(leg => {
+        if(ends.length > 1 && !ends.includes(leg.key)){
+          const other = legs.find(l => l !== leg && ends.includes(l.key));
+          if(other) leg.key = ends.find(e => e !== other.key);
+        }
+      });
       legs.filter(leg => ends.includes(leg.key) || !sections.length).forEach(leg => {
         leg.dest = leg.key;
         const cur = sections.findIndex(x => x.key === leg.key);
@@ -2761,6 +2780,58 @@ function goMlFromJalur(idx){
   pushRecentPick({ type:'ml', label:ML_STOPS[idx].n, ml:idx });
   openMlStop(idx);
 }
+/* Pemilih arah dua arah di expansion jalur rel Jalur (KRL/MRT/LRT):
+   segmented yang sama seperti rute bus, satu arah tampil per pilihan,
+   urutan stasiun arah balik adalah urutan terbalik jalur yang sama. */
+function jalurDirSegHtml(labels, cur, segFrom, color, handler){
+  const from = segFrom == null ? cur : segFrom;
+  return `<div class="stop-dir-seg two" role="group" aria-label="Pilih arah pemberhentian" style="--rc:${color}">
+    <span class="stop-seg-thumb" style="transform:translateX(${from*100}%)"></span>
+    ${labels.map((label, i) => `<button type="button" class="${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" onclick="${handler(i)}">${ic('arrow')}<span>${escHtml(label)}</span></button>`).join('')}
+  </div>`;
+}
+function animateJalurSegThumb(selector, cur, segFrom){
+  if(segFrom == null || segFrom === cur) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const thumb = document.querySelector(selector);
+    if(thumb) thumb.style.transform = `translateX(${cur*100}%)`;
+  }));
+}
+function jalurDirHeadHtml(title, small){
+  return `<div class="dir-head">
+      <span class="dir-arrow">${ic('arrow')}</span>
+      <span class="dir-head-txt"><b>${escHtml(title)}</b><small>${escHtml(small)}</small></span>
+    </div>`;
+}
+function mlShortDest(name){ return String(name).replace(/\s+Bank\s.*$/, ''); }
+function mlLineDirections(line){
+  const first = line.stops[0], last = line.stops[line.stops.length - 1];
+  return [
+    { label:'Ke ' + mlShortDest(ML_STOPS[last].n), stops:line.stops },
+    { label:'Ke ' + mlShortDest(ML_STOPS[first].n), stops:[...line.stops].reverse() }
+  ];
+}
+function jalurMlLineHtml(line){
+  const dirs = mlLineDirections(line);
+  if(jalurMlDir.id !== line.id) jalurMlDir = { id:line.id, dir:0, segFrom:null };
+  const cur = jalurMlDir.dir, segFrom = jalurMlDir.segFrom;
+  jalurMlDir.segFrom = cur;
+  animateJalurSegThumb('#mlLineItem-' + line.id + ' .stop-seg-thumb', cur, segFrom);
+  const d = dirs[cur];
+  return jalurDirSegHtml(dirs.map(x => x.label), cur, segFrom, line.col,
+      i => `setJalurMlDir('${line.id}',${i})`)
+    + `<div class="dir-sec" style="--rc:${line.col}">`
+    + jalurDirHeadHtml(d.label, d.stops.length + ' stasiun')
+    + `<div class="sl-rows">${mlStationRowsIdx(d.stops)}</div></div>`;
+}
+function setJalurMlDir(id, dir){
+  if(jalurMlDir.id !== id || jalurMlDir.dir === dir) return;
+  jalurMlDir.segFrom = jalurMlDir.dir; jalurMlDir.dir = dir;
+  const line = ML_LINES.find(l => l.id === id);
+  const item = $('mlLineItem-' + id);
+  const list = item && item.querySelector('.sl-list');
+  if(line && list) list.innerHTML = jalurMlLineHtml(line);
+}
 function toggleMlLine(id){
   const item = $('mlLineItem-' + id); if(!item) return;
   const line = ML_LINES.find(l => l.id === id);
@@ -2768,7 +2839,9 @@ function toggleMlLine(id){
   const willOpen = !item.classList.contains('open');
   if(willOpen){
     closeOtherJalurCards(item); /* satu jalur terbuka pada satu waktu */
-    if(list) list.innerHTML = mlStationRows(line);
+    clearJalurOpenRoute();
+    jalurMlDir = { id, dir:0, segFrom:null };
+    if(list) list.innerHTML = jalurMlLineHtml(line);
   }
   toggleOpen(item, willOpen);
   if(willOpen) scrollJalurCard(item);
@@ -2778,11 +2851,13 @@ function toggleMlLine(id){
     if(!item.classList.contains('open')) list.innerHTML = '';
   }, 420);
 }
-function mlStationRows(line, only){
-  return line.stops
-    .filter(idx => !only || only.includes(idx))
+function mlStationRowsIdx(idxs){
+  return idxs
     .map(idx => `<div class="sl-item jalur-stop"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(ML_STOPS[idx].n)}</span><small>Stasiun ${escHtml(mlModeName(ML_STOPS[idx].m))}</small></span><button type="button" class="cd-btn" onclick="goMlFromJalur(${idx})" aria-label="Lihat countdown stasiun ${escHtml(ML_STOPS[idx].n)}">${ic('clock')}<span>Countdown</span></button></div>`)
     .join('');
+}
+function mlStationRows(line, only){
+  return mlStationRowsIdx(line.stops.filter(idx => !only || only.includes(idx)));
 }
 function renderJalurMl(view, q){
   const lines = ML_LINES.filter(l => view === 'mrt' ? l.mode === 'mrt' : l.mode !== 'mrt');
@@ -2798,13 +2873,21 @@ function renderJalurMl(view, q){
     const autoOpen = shown.length > 0 && !openedOnce;
     if(autoOpen) openedOnce = true;
     const ends = mlDirDest(line, 1) + ' — ' + mlDirDest(line, 0);
+    /* pencarian yang cocok dengan seluruh jalur (mis. "MRT") membuka
+       expansion penuh dengan pemilih arah; pencarian stasiun tertentu
+       hanya menampilkan stasiun yang cocok */
+    let body = '';
+    if(autoOpen && shown.length === line.stops.length){
+      jalurMlDir = { id:line.id, dir:0, segFrom:null };
+      body = jalurMlLineHtml(line);
+    } else if(autoOpen) body = mlStationRows(line, shown);
     return `<div class="line-item${autoOpen ? ' open' : ''}" id="mlLineItem-${line.id}" style="--lc:${line.col};--i:${li}">
       <button class="line-header" onclick="toggleMlLine('${line.id}')" aria-expanded="${autoOpen}">
         ${mlBadge(line, 'ti-code')}
         <span class="line-info"><span class="line-name">${escHtml(line.name)} · ${escHtml(line.line)}</span><span class="line-route">${escHtml(ends)}</span></span>
         <span class="line-meta"><span class="line-count">${line.stops.length} stasiun</span>${ic('chev','line-chevron')}</span>
       </button>
-      <div class="collapse"><div><div class="sl-list">${autoOpen ? mlStationRows(line, shown) : ''}</div></div></div>
+      <div class="collapse"><div><div class="sl-list">${body}</div></div></div>
     </div>`;
   }).join('');
   return `<div class="line-list">${cards}</div>
@@ -2812,6 +2895,8 @@ function renderJalurMl(view, q){
 }
 function clearJalurOpenRoute(){
   jalurState.openRoute = null; jalurState.openRouteDir = null; jalurState.openRouteSegFrom = null;
+  jalurKrlDir = { idx:null, dir:0, segFrom:null };
+  jalurMlDir = { id:null, dir:0, segFrom:null };
 }
 /* Accordion Jalur: membuka satu kartu menutup kartu lain yang sedang
    terbuka (rute bus, jalur KRL, dan jalur MRT/LRT sama-sama .line-item). */
@@ -2877,10 +2962,18 @@ function jalurRouteStopsHtml(route){
       <button type="button" class="cd-btn" onclick="goRouteHalteFromJalur(${route._i},${patIdx},${sec.from + i})" aria-label="Lihat countdown halte ${escHtml(name)} rute ${escHtml(route.c)}">${ic('clock')}<span>Countdown</span></button>
     </div>`;
   }).join('');
+  /* rute putaran satu pola (bus jalan terus lalu kembali ke awal):
+     labelnya menyebut kedua ujung putaran, bukan seolah satu arah saja */
+  const loopParts = sections.length === 1 && isLoopPattern(sec.pattern)
+    ? String(sec.pattern.h || '').split(' dan ') : [];
+  const dirTitle = loopParts.length > 1
+    ? 'Ke ' + cleanDest(loopParts[0]) + ', lalu kembali ke ' + cleanDest(loopParts[1])
+    : loopParts.length === 1 ? 'Rute putaran ' + sec.dest
+    : 'Ke ' + sec.dest;
   return seg + `<div class="dir-sec" style="--rc:${rc}">
     <div class="dir-head">
       <span class="dir-arrow">${ic('arrow')}</span>
-      <span class="dir-head-txt"><b>Ke ${escHtml(sec.dest)}</b>
+      <span class="dir-head-txt"><b>${escHtml(dirTitle)}</b>
       <small>${slice.length} halte · Bus ${headwayLabel(sec.pattern)} · Operasional ${windowLabel(sec.pattern)}</small></span>
     </div>
     <div class="halte-list">${rows}</div>
@@ -2892,6 +2985,8 @@ function toggleJalurRoute(i){
   const prev = jalurState.openRoute;
   if(willOpen){
     closeOtherJalurCards(item);
+    jalurKrlDir = { idx:null, dir:0, segFrom:null };
+    jalurMlDir = { id:null, dir:0, segFrom:null };
     jalurState.openRoute = i; jalurState.openRouteDir = null; jalurState.openRouteSegFrom = null;
     const body = item.querySelector('.jalur-route-body');
     if(body) body.innerHTML = jalurRouteStopsHtml(TJ_ROUTES[i]);
@@ -3495,13 +3590,64 @@ function lineStationRows(stations){
     return `<div class="sl-item jalur-stop"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(n)}</span><small>Stasiun</small></span><button type="button" class="cd-btn" onclick="goStationFromJalur('${esc(real)}')" aria-label="Lihat countdown stasiun ${escHtml(n)}">${ic('clock')}<span>Countdown</span></button></div>`;
   }).join('');
 }
+/* Dua arah tiap jalur KRL. Umumnya urutan stasiun yang sama dibalik,
+   kecuali:
+   - Tanjung Priok Line: JIS hanya dilayani arah Jakarta Kota
+     (jadwal Tanjung Priok -> Jakarta Kota), jadi arah Tanjung Priok
+     tidak menampilkan JIS.
+   - Cikarang Loop: dua putaran yang memang dilayani, Cikarang ->
+     Kampung Bandan lewat Manggarai dan Kampung Bandan -> Cikarang
+     lewat Pasar Senen, bukan satu daftar panjang disambung. */
+function krlLineDirections(line){
+  const st = line.stations;
+  if(line.key === 'CIKARANG') return [
+    { label:'Arah Manggarai', title:'Ke Kampung Bandan arah Manggarai',
+      stations:st.slice(0, 20) },
+    { label:'Arah Pasar Senen', title:'Ke Cikarang arah Pasar Senen',
+      stations:[st[19], ...st.slice(20), st[11], ...st.slice(0, 11).reverse()] }
+  ];
+  if(line.key === 'PRIOK') return [
+    { label:'Ke Tanjung Priok', title:'Ke Tanjung Priok',
+      stations:st.filter(n => n !== 'JIS'),
+      note:'JIS hanya berhenti arah Jakarta Kota' },
+    { label:'Ke Jakarta Kota', title:'Ke Jakarta Kota',
+      stations:[...st].reverse() }
+  ];
+  return [
+    { label:'Ke ' + st[st.length - 1], title:'Ke ' + st[st.length - 1], stations:st },
+    { label:'Ke ' + st[0], title:'Ke ' + st[0], stations:[...st].reverse() }
+  ];
+}
+function jalurKrlLineHtml(idx){
+  const line = LINES_DATA[idx], dirs = krlLineDirections(line);
+  if(jalurKrlDir.idx !== idx) jalurKrlDir = { idx, dir:0, segFrom:null };
+  const cur = jalurKrlDir.dir, segFrom = jalurKrlDir.segFrom;
+  jalurKrlDir.segFrom = cur;
+  animateJalurSegThumb('#lineItem' + idx + ' .stop-seg-thumb', cur, segFrom);
+  const d = dirs[cur];
+  return jalurDirSegHtml(dirs.map(x => x.label), cur, segFrom, lc(line.key),
+      i => `setJalurKrlDir(${idx},${i})`)
+    + `<div class="dir-sec" style="--rc:${lc(line.key)}">`
+    + jalurDirHeadHtml(d.title,
+        d.stations.length + ' stasiun' + (d.note ? ' · ' + d.note : ''))
+    + `<div class="sl-rows">${lineStationRows(d.stations)}</div></div>`;
+}
+function setJalurKrlDir(idx, dir){
+  if(jalurKrlDir.idx !== idx || jalurKrlDir.dir === dir) return;
+  jalurKrlDir.segFrom = jalurKrlDir.dir; jalurKrlDir.dir = dir;
+  const item = $('lineItem' + idx);
+  const list = item && item.querySelector('.sl-list');
+  if(list) list.innerHTML = jalurKrlLineHtml(idx);
+}
 function toggleLine(idx){
   const item = $('lineItem' + idx); if(!item) return;
   const list = item.querySelector('.sl-list');
   const willOpen = !item.classList.contains('open');
   if(willOpen){
     closeOtherJalurCards(item); /* satu jalur terbuka pada satu waktu */
-    if(list) list.innerHTML = lineStationRows(LINES_DATA[idx].stations);
+    clearJalurOpenRoute();
+    jalurKrlDir = { idx, dir:0, segFrom:null };
+    if(list) list.innerHTML = jalurKrlLineHtml(idx);
   }
   toggleOpen(item, willOpen);
   if(willOpen) scrollJalurCard(item);
