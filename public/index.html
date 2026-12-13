@@ -74,7 +74,6 @@ b{font-weight:700}
 /* lebar sama dengan kolom konten .page (640px termasuk padding 16px),
    jadi judul sejajar tepi kiri konten di layar lebar */
 .header-main{width:100%;max-width:608px;margin:0 auto;display:flex;flex-direction:column;gap:3px;animation:rise .45s var(--ease) both}
-.header-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
 .header-title{font-size:1.9rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;text-align:left;min-width:0}
 .header-sub{display:flex;align-items:center;gap:7px;font-size:.82rem;font-weight:600;color:var(--text2);white-space:nowrap;animation:rise .45s .06s var(--ease) both}
 .live-badge{display:inline-flex;align-items:center;gap:6px;color:var(--accent-ink);font-size:.72rem;font-weight:800;letter-spacing:.09em;flex-shrink:0}
@@ -82,11 +81,8 @@ b{font-weight:700}
 .live-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--accent);animation:ring 2s var(--ease) infinite}
 @keyframes ring{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 .header-sep{color:var(--muted)}
-.header-tab{color:var(--text);font-weight:700}
-.header-tab.swap{animation:tabSwap .3s var(--ease)}
-@keyframes tabSwap{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-/* jam di baris atas, sejajar baseline judul, tanpa ikon */
-.clock{margin-left:auto;flex-shrink:0;font-size:.82rem;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--text2)}
+/* jam kecil sebelah LIVE, tanpa ikon */
+.clock{flex-shrink:0;font-size:.82rem;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--text2)}
 
 /* ===== PAGE ===== */
 .page{padding:16px 16px 8px;max-width:640px;margin:0 auto}
@@ -1168,14 +1164,11 @@ input,select,textarea,.search-input,.jalur-search input,.dir-search input{font-s
 <body>
 <header class="header">
   <div class="header-main">
-    <div class="header-top">
-      <h1 class="header-title">Transumin</h1>
-      <span class="clock" id="clock">--:--</span>
-    </div>
+    <h1 class="header-title">Transumin</h1>
     <div class="header-sub">
       <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
       <span class="header-sep" aria-hidden="true">·</span>
-      <span class="header-tab" id="headerTitle">Jadwal</span>
+      <span class="clock" id="clock">--:--</span>
     </div>
   </div>
 </header>
@@ -1806,14 +1799,6 @@ function onStationCard(){
   /* Selalu search ringan. Daftar pemberhentian rute tidak diduplikasi di sini;
      urutan halte hanya ada di "Lihat pemberhentian" bawah perkiraan waktu. */
   openSearch('jadwal');
-}
-function updateHeaderTitle(){
-  const t = { jadwal:'Jadwal', rute:'Cek Rute', jalur:'Jalur' }[activeTab] || 'Jadwal';
-  const el = $('headerTitle');
-  if(el.textContent !== t){
-    el.textContent = t;
-    el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
-  }
 }
 function pushRecentPick(pick){
   recentPicks = [pick, ...recentPicks.filter(x => favKey(x) !== favKey(pick))].slice(0,2);
@@ -3420,7 +3405,6 @@ function updateClock(){
 
 /* ===== TABS ===== */
 const TABS = ['jadwal','rute','jalur'];
-const TAB_TITLE = { jadwal:'Jadwal', rute:'Cek Rute', jalur:'Jalur' };
 function switchTab(tab, forceAnim){
   const prev = activeTab;
   activeTab = tab;
@@ -3440,7 +3424,6 @@ function switchTab(tab, forceAnim){
     const navIc = btn.querySelector('.ic');
     if(navIc) navIc.classList.toggle('ph-fill', show), navIc.classList.toggle('ph', !show);
   });
-  if(typeof updateHeaderTitle === 'function') updateHeaderTitle(); else $('headerTitle').textContent = TAB_TITLE[tab];
   $('navPill').style.transform = `translateX(${TABS.indexOf(tab)*100}%)`;
   if(tab !== 'jalur') requestAnimationFrame(positionBadges);
 }
