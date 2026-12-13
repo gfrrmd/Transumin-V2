@@ -2,6 +2,23 @@
 
 Semua perubahan penting proyek dicatat di sini. Format tanggal: YYYY-MM-DD.
 
+## 2026-12-13 — Web deploy disamakan dengan Ruang preview
+
+### Diubah
+- `public/index.html` kini versi Ruang Transumin yang disetujui pemilik
+  (3 tab Jadwal/Rute/Jalur, pencarian ala Google, navigation bar pill
+  blur, logo PNG kode KRL, favorit + riwayat lokal, MRT/LRT) sebagai satu
+  file mandiri; font ikon Phosphor dan logo KRL tertanam di dalamnya.
+- Tanpa GPS dan tanpa informasi tarif untuk semua moda, sesuai keputusan
+  pemilik di Ruang preview.
+- `public/sw.js` kini membersihkan cache PWA lama dan melepas service
+  worker versi sebelumnya agar pengguna langsung melihat tampilan baru.
+
+### Dihapus
+- UI web lama `public/app.js`, `public/app.css`, dan salinan browser
+  `public/lib/*.mjs` yang tergantikan versi Ruang. Mesin `src/lib`,
+  pipeline data, dan tes tetap dipertahankan sebagai sumber data.
+
 ## 2026-12-13 — Pencarian awalan, tarif KRL jarak, bersih-bersih kode
 
 ### Ditambah
