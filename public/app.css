@@ -1,0 +1,18 @@
+:root{color-scheme:light dark;--bg:#fff;--fg:#14211c;--mute:#5b6b64;--line:#d5ded9;--g:#00684a}
+@media(prefers-color-scheme:dark){:root{--bg:#101a16;--fg:#e8f0ec;--mute:#9fb0a8;--line:#2c3b35;--g:#35b88a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 Overpass,system-ui,sans-serif;padding-bottom:5rem}
+header{background:#00684a;color:#fff;padding:calc(1rem + env(safe-area-inset-top)) 1rem 1rem;display:flex;justify-content:space-between}
+header a{color:inherit;font-weight:800;font-size:1.4rem;text-decoration:none}main{max-width:40rem;margin:auto;padding:1rem}
+input,button{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:6px;padding:.75rem;width:100%;margin-bottom:.6rem}
+button{background:#00684a;border-color:#00684a;color:#fff;font-weight:700;cursor:pointer}:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0 .8rem}h2{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;gap:.75rem;padding:.7rem 0 .7rem .75rem;border-bottom:1px solid var(--line);border-left:6px solid var(--c,var(--g));color:inherit;text-decoration:none}
+.row b{white-space:nowrap}small{color:var(--mute);display:block}header small{color:#dcefe7;align-self:center}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;padding:1rem;color:var(--g);font-weight:700;text-decoration:none}
+select{font:inherit;width:100%;padding:.75rem;border-radius:6px;background:var(--bg);color:var(--fg);border:2px solid var(--line)}
+#line{list-style:none;padding:0 0 0 .75rem}#line li{position:relative;min-height:4rem;padding-left:1.5rem;border-left:6px solid var(--c)}
+#line li::before{content:"";position:absolute;left:-10px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--c)}
+.bus{position:absolute;left:-13px;width:20px;height:26px;border-radius:5px;background:var(--fg);border:5px solid var(--bg);z-index:1;transition:top 1s linear}
+@media(prefers-reduced-motion:reduce){.bus{transition:none}}
+.row input{width:1.4rem;margin:0;flex:none}
