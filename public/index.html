@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
   <meta name="theme-color" content="#16a34a"/>
   <link rel="icon" href="icon.svg" type="image/svg+xml"/>
   <link rel="manifest" href="manifest.webmanifest"/>
@@ -1359,6 +1359,38 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body,button,a,input,select,textarea,label{touch-action:manipulation}
 input,select,textarea{font-size:16px !important}
 input::placeholder,textarea::placeholder{font-size:16px}
+
+/* ===== PERBAIKAN: tombol sheet rata tengah + kunci lebar layar =====
+   .btn-soft berupa inline-flex tanpa justify-content, jadi saat
+   tombolnya melebar mengisi sheet (flex:1) teks "Batal" menempel
+   kiri, beda dengan tombol primary/danger yang rata tengah.
+   Samakan semua tombol sheet: ikon+teks rata tengah sempurna,
+   tinggi sama, proporsi Batal : aksi utama tetap 1 : 2. */
+.btn-soft{justify-content:center;text-align:center}
+.btn-soft.wide{display:flex;align-items:center;justify-content:center;gap:8px}
+.sheet-actions{align-items:stretch}
+.sheet-actions>button{
+  flex:1 1 0;min-width:0;min-height:52px;margin-top:0;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 14px;text-align:center;white-space:nowrap;
+}
+.sheet-actions>.btn-primary,.sheet-actions>.btn-danger{flex:2 1 0}
+.sheet-actions>.btn-soft,.sheet-actions>.btn-primary,.sheet-actions>.btn-danger{min-height:52px}
+
+/* Animasi geser antar-tab (translateX) sesaat membuat halaman lebih
+   lebar dari layar; overflow-x di body saja tidak menahannya, dan di
+   Safari iPhone lebar ekstra itu memicu zoom-out yang terbawa ke tab
+   berikutnya (Rute -> Jalur terasa mengecil). Clip lebar di
+   html/body/main supaya dokumen tidak pernah melewati viewport,
+   animasinya tetap jalan. Baris chip geser tetap bergeser di dalam
+   kontainernya sendiri. */
+html,body{overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+main{overflow-x:hidden;overflow-x:clip;max-width:100%}
+.page{max-width:min(640px,100%)}
+.header{max-width:100%}
+.bottom-nav{overflow:hidden;max-width:min(608px,calc(100% - 24px))}
+.sheet,.search-modal{max-width:min(640px,100%)}
+.cat-row,.filter-row,.dir-chips,.search-filters,.stop-dir-seg{max-width:100%;min-width:0}
 </style>
 </head>
 <body>
@@ -4348,7 +4380,7 @@ function busLegDest(pattern, boardPos){
   const parts = String(pattern.h || '').split(' dan ');
   if(parts.length > 1){
     const destA = cleanDest(parts[0]);
-    const turn = turnaroundIndex(pattern, destA, routeEnds(TJ_ROUTES[pattern.r]));
+    const turn = turnaroundIndex(pattern, destA, TJ_ROUTES[pattern.r]);
     if(turn > 0 && boardPos >= turn) return cleanDest(parts[1]);
     return destA;
   }
