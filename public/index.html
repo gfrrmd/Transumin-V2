@@ -84,7 +84,7 @@ b{font-weight:700}
 .header-tab{color:var(--text);font-weight:700}
 .header-tab.swap{animation:tabSwap .3s var(--ease)}
 @keyframes tabSwap{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-.clock{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
+.clock{margin-left:auto;font-size:1.15rem;font-weight:800;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)}
 
 /* ===== PAGE ===== */
 .page{padding:16px 16px 8px;max-width:640px;margin:0 auto}
@@ -1392,15 +1392,15 @@ let jalurReturn = null; // kategori asal saat membuka detail rute/halte dari tab
 let searchFilter = 'Semua'; // Semua | KRL | Transjakarta | Mikrotrans | MRT | LRT
 let recentPicks = loadLocalList('transumin:recent:v1');
 let favorites = loadLocalList('transumin:favorites:v1');
-/* Riwayat "Terakhir dipakai" maks 3: data lama yang lebih dari 3 dipangkas
-   jadi 3 terbaru (duplikat digabung) dan disimpan ulang saat aplikasi dibuka. */
+/* Riwayat "Terakhir dipakai" maks 2: data lama yang lebih dari 2 dipangkas
+   jadi 2 terbaru (duplikat digabung) dan disimpan ulang saat aplikasi dibuka. */
 (function trimRecentPicks(){
   const seen = new Set();
   const trimmed = recentPicks.filter(pick => {
     const k = favKey(pick);
     if(seen.has(k)) return false;
     seen.add(k); return true;
-  }).slice(0, 3);
+  }).slice(0, 2);
   if(trimmed.length !== recentPicks.length){
     recentPicks = trimmed;
     saveLocalList('transumin:recent:v1', recentPicks);
@@ -1479,7 +1479,7 @@ function pickRowHtml(pick){
 function renderHomeLists(){
   const el = $('homeLists'); if(!el) return;
   if(selType){ el.innerHTML = ''; return; }
-  const fav = favorites.slice(0, 6), recent = recentPicks.filter(x => !isFav(x)).slice(0, 3);
+  const fav = favorites.slice(0, 6), recent = recentPicks.filter(x => !isFav(x)).slice(0, 2);
   el.innerHTML =
     (fav.length ? `<div class="home-sec"><div class="sb-label sb-fav">Favorit</div>
       <div class="place-card">${fav.map(pickRowHtml).join('')}</div></div>` : '') +
@@ -1814,7 +1814,7 @@ function updateHeaderTitle(){
   }
 }
 function pushRecentPick(pick){
-  recentPicks = [pick, ...recentPicks.filter(x => favKey(x) !== favKey(pick))].slice(0,3);
+  recentPicks = [pick, ...recentPicks.filter(x => favKey(x) !== favKey(pick))].slice(0,2);
   saveLocalList('transumin:recent:v1', recentPicks);
 }
 function goStation(name){ jalurReturn = null; pushRecentPick({ type:'krl', label:name }); selectStation(name); }
@@ -2667,7 +2667,7 @@ function searchEmptyHtml(){
     return pick.type === 'halte';
   };
   const fav = favorites.filter(pickFits).slice(0, 5);
-  const recent = recentPicks.filter(pick => pickFits(pick) && !isFav(pick)).slice(0, 3);
+  const recent = recentPicks.filter(pick => pickFits(pick) && !isFav(pick)).slice(0, 2);
   const hint = {
     'Semua':'Ketik nama <b>Halte</b>, <b>Stasiun</b>, atau <b>Kode rute</b>. Misalnya: Blok M, Manggarai, atau JAK32.',
     'KRL':'Ketik nama <b>stasiun KRL</b> — misalnya Manggarai atau Tanah Abang.',
@@ -3805,7 +3805,7 @@ const POPULAR = ['Manggarai','Tanah Abang','Jakarta Kota','Sudirman','Bogor','Be
 let recentStations = [];
 function getRecent(){ return recentStations; }
 function pushRecent(name){
-  recentStations = [name, ...recentStations.filter(s => s !== name)].slice(0,3);
+  recentStations = [name, ...recentStations.filter(s => s !== name)].slice(0,2);
 }
 function openSearch(target='jadwal'){
   searchTarget = target;
