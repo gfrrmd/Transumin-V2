@@ -457,12 +457,30 @@ b{font-weight:700}
 .jalur-search .ic{font-size:20px;color:var(--muted)}
 .jalur-search input{flex:1;min-width:0;background:transparent;border:none;outline:none;font-size:.95rem;font-weight:600;color:var(--text)}
 .cat-row{display:flex;flex-wrap:wrap;gap:8px}
-.tj-route-item{width:100%;display:flex;align-items:center;gap:13px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:13px 15px;min-height:64px;transition:transform .2s var(--ease)}
-.tj-route-item:active{transform:scale(.985)}
-.tj-route-item .ic.chev{color:var(--muted);font-size:18px}
 .tj-route-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .tj-route-txt b{font-size:.94rem;line-height:1.3}
 .tj-route-txt small{font-size:.74rem;color:var(--muted);font-weight:600}
+/* expansion rute di Jalur: pemberhentian dibuka di tempat (accordion),
+   satu rute terbuka pada satu waktu, tidak pindah ke tab Jadwal */
+.line-item{scroll-margin-top:calc(var(--hdr-h) + env(safe-area-inset-top,0px) + 12px)}
+.tj-route-head{width:100%;display:flex;align-items:center;gap:13px;padding:13px 15px;min-height:64px;transition:transform .2s var(--ease)}
+.tj-route-head:active{transform:scale(.985)}
+.tj-route-chev{color:var(--muted);font-size:18px;transition:transform .35s var(--ease)}
+.tj-route-card.open .tj-route-chev{transform:rotate(180deg)}
+.jalur-route-body{border-top:1px solid var(--border);padding-bottom:8px}
+.jalur-route-body .dir-sec{border-top:none;padding-top:10px}
+/* tombol countdown eksplisit per pemberhentian di Jalur: nama halte/stasiun
+   sendiri tidak bisa diketuk, jadi membuka daftar tidak melempar ke Jadwal.
+   Warna teks dicampur ke warna teks halaman agar rute berwarna terang
+   (mis. kuning) tetap terbaca di mode terang maupun gelap. */
+.cd-btn{--cd:var(--rc,var(--lc,var(--accent-ink)));display:inline-flex;align-items:center;gap:5px;flex-shrink:0;min-height:38px;padding:8px 11px;border-radius:99px;background:color-mix(in srgb,var(--cd) 16%,var(--surface));color:color-mix(in srgb,var(--cd) 58%,var(--text));font-size:.72rem;font-weight:800;transition:transform .2s var(--ease),background .2s}
+.cd-btn .ic{font-size:15px}
+.cd-btn:hover{background:color-mix(in srgb,var(--cd) 24%,var(--surface))}
+.cd-btn:active{transform:scale(.94)}
+.halte-item.jalur-stop:hover,.sl-item.jalur-stop:hover{background:transparent}
+.halte-item.jalur-stop:active,.sl-item.jalur-stop:active{transform:none}
+.halte-item.jalur-stop:hover .halte-dot{transform:translateY(-50%)}
+.sl-item.jalur-stop:hover .sl-dot{transform:none}
 .search-item .route-badge{min-width:46px}
 .si-stop-ic{width:26px;display:grid;place-items:center;color:var(--accent-ink);flex-shrink:0}
 .si-stop-ic .ic{font-size:20px}
@@ -552,10 +570,7 @@ button.time-pick{width:100%;text-align:left}
 .back-link{display:inline-flex;align-items:center;gap:7px;margin-bottom:12px;padding:9px 14px 9px 10px;border-radius:99px;background:var(--surface);box-shadow:var(--shadow);font-size:.82rem;font-weight:800;color:var(--text);transition:transform .2s var(--ease)}
 .back-link:active{transform:scale(.96)}
 .back-link .ic{font-size:18px;color:var(--cc,var(--accent-ink))}
-button.sl-item{width:100%;text-align:left;border-radius:14px;transition:background .15s}
-button.sl-item:active{background:var(--surface2)}
 .sl-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.3}
-.sl-chev{color:var(--muted);font-size:16px}
 
 /* ===== PERKIRAAN SERAGAM KRL / TRANSJAKARTA / MIKROTRANS ===== */
 .hero-card{color:var(--hfg,#fff)}
@@ -710,7 +725,7 @@ img,svg,video{max-width:100%}
 .tl-toggle{min-height:44px}
 .step-btn{height:44px}
 .sheet-actions .btn-soft,.sheet-actions .btn-primary{min-height:48px}
-.cat-card,.tj-route-item,.line-header{min-height:56px}
+.cat-card,.line-header{min-height:56px}
 .halte-item{min-height:46px}
 .bnav-item{min-height:54px}
 @media(max-width:430px){
@@ -891,15 +906,13 @@ body{
 .cat-card:hover .cat-chev,.cat-card:active .cat-chev{background:var(--cc);color:#fff;transform:translateX(3px)}
 .back-btn,.back-link{transition:transform .22s var(--spring),box-shadow .22s}
 .back-btn:hover{box-shadow:var(--shadow-lg)}
-.line-item,.tj-route-item{animation:rise .4s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
+.line-item{animation:rise .4s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
 .line-item{border-radius:24px;transition:box-shadow .25s}
 .line-item:hover{box-shadow:var(--shadow-lg)}
 .line-ic{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;color:#fff;flex-shrink:0;
   background:linear-gradient(145deg,color-mix(in srgb,var(--lc) 85%,#fff),var(--lc));
   box-shadow:0 6px 14px -8px rgba(0,0,0,.32)}
 .line-ic .ic{font-size:23px}
-.tj-route-item{border-radius:24px;transition:transform .25s var(--spring),box-shadow .25s}
-.tj-route-item:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
 .tj-route-txt small{display:flex;align-items:center;gap:5px}
 .tj-route-txt small .ic{font-size:13px;color:var(--accent-ink)}
 .sl-item{transition:background .18s,transform .2s var(--spring)}
@@ -1181,6 +1194,7 @@ input,select,textarea,.search-input,.jalur-search input,.dir-search input{font-s
   </div>
 
   <div id="krlJadwal" hidden>
+    <div id="krlBackLink"></div>
     <div class="dir-bar" id="dirBar" hidden>
       <div class="hero-pre-label" id="krlPreLabel"><i class="ph-fill ph-lightning ic" aria-hidden="true"></i><span>Segera berangkat</span></div>
       <span class="dir-bar-right"><span id="krlDirBtn"></span><span id="krlFavBtn"></span></span>
@@ -1346,7 +1360,11 @@ const ML_LINES=[{"id":"mrt-m1","mode":"mrt","name":"MRT Jakarta","line":"Jalur U
 let selType = null; // null | 'krl' | 'halte' | 'route' | 'ml'
 const tjState = { route:null, halte:null, dir:'ALL', showStops:false, stopDir:null };
 const lastHalteByRoute = {}; // rute -> halte terakhir dipilih user (sesi ini)
-const jalurState = { view:null, q:'', cat:'Semua', limit:30 }; // view: null=kategori | 'krl' | 'tj' | 'mikro' | 'mrt' | 'lrt'
+const jalurState = { view:null, q:'', cat:'Semua', limit:30,
+  openRoute:null, openRouteDir:null, openRouteSegFrom:null };
+/* view: null=kategori | 'krl' | 'tj' | 'mikro' | 'mrt' | 'lrt';
+   openRoute: _i rute bus yang pemberhentiannya sedang terbuka di Jalur
+   (hanya satu pada satu waktu), openRouteDir: arah yang ditampilkan */
 const mlState = { stop:null, dir:'ALL', showStops:false, stopDir:null };
 let jalurReturn = null; // kategori asal saat membuka detail rute/halte dari tab Jalur
 let searchFilter = 'Semua'; // Semua | KRL | Transjakarta | Mikrotrans | MRT | LRT
@@ -1762,11 +1780,18 @@ function pushRecentPick(pick){
 function goStation(name){ jalurReturn = null; pushRecentPick({ type:'krl', label:name }); selectStation(name); }
 function goHalte(name, keepReturn){ if(!keepReturn) jalurReturn = null; pushRecentPick({ type:'halte', label:name }); openHalte(name); }
 function goRoute(route){ jalurReturn = null; pushRecentPick({ type:'route', label:route.c + ' · ' + route.n, code:route.c }); selectRoute(route); }
-function goRouteFromJalur(i){
+/* Countdown dari Jalur hanya lewat tombol Countdown per pemberhentian;
+   membuka daftar pemberhentiannya sendiri tetap di tab Jalur. */
+function goStationFromJalur(name){
+  jalurReturn = 'krl';
+  pushRecentPick({ type:'krl', label:name });
+  selectStation(name);
+}
+function goRouteHalteFromJalur(i, patternIdx, pos){
   const route = TJ_ROUTES[i];
   jalurReturn = route.d === 'Mikrotrans' ? 'mikro' : 'tj';
   pushRecentPick({ type:'route', label:route.c + ' · ' + route.n, code:route.c });
-  selectRoute(route);
+  selectRoute(route, TJ_PATTERNS[patternIdx], pos);
 }
 function backToJalurList(){
   if(jalurReturn) jalurState.view = jalurReturn;
@@ -2720,8 +2745,12 @@ function toggleMlLine(id){
   const line = ML_LINES.find(l => l.id === id);
   const list = item.querySelector('.sl-list');
   const willOpen = !item.classList.contains('open');
-  if(willOpen && list) list.innerHTML = mlStationRows(line);
+  if(willOpen){
+    closeOtherJalurCards(item); /* satu jalur terbuka pada satu waktu */
+    if(list) list.innerHTML = mlStationRows(line);
+  }
   toggleOpen(item, willOpen);
+  if(willOpen) scrollJalurCard(item);
   const head = item.querySelector('.line-header');
   if(head) head.setAttribute('aria-expanded', String(willOpen));
   if(!willOpen && list) setTimeout(() => {
@@ -2731,21 +2760,22 @@ function toggleMlLine(id){
 function mlStationRows(line, only){
   return line.stops
     .filter(idx => !only || only.includes(idx))
-    .map(idx => `<button class="sl-item" onclick="goMlFromJalur(${idx})"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(ML_STOPS[idx].n)}</span><small>Stasiun ${escHtml(mlModeName(ML_STOPS[idx].m))}</small></span>${ic('chev-r','sl-chev')}</button>`)
+    .map(idx => `<div class="sl-item jalur-stop"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(ML_STOPS[idx].n)}</span><small>Stasiun ${escHtml(mlModeName(ML_STOPS[idx].m))}</small></span><button type="button" class="cd-btn" onclick="goMlFromJalur(${idx})" aria-label="Lihat countdown stasiun ${escHtml(ML_STOPS[idx].n)}">${ic('clock')}<span>Countdown</span></button></div>`)
     .join('');
 }
 function renderJalurMl(view, q){
   const lines = ML_LINES.filter(l => view === 'mrt' ? l.mode === 'mrt' : l.mode !== 'mrt');
   const lower = q.toLowerCase();
   const nameQ = stripPlacePrefix(lower).rest || lower;
-  let budget = 30;
+  let budget = 30, openedOnce = false;
   const cards = lines.map((line, li) => {
     const matched = lower ? line.stops.filter(idx =>
       ML_STOPS[idx].n.toLowerCase().includes(nameQ) ||
       line.name.toLowerCase().includes(lower) || line.line.toLowerCase().includes(lower)) : [];
     const shown = matched.slice(0, Math.max(0, budget));
     budget -= shown.length;
-    const autoOpen = shown.length > 0;
+    const autoOpen = shown.length > 0 && !openedOnce;
+    if(autoOpen) openedOnce = true;
     const ends = mlDirDest(line, 1) + ' — ' + mlDirDest(line, 0);
     return `<div class="line-item${autoOpen ? ' open' : ''}" id="mlLineItem-${line.id}" style="--lc:${line.col};--i:${li}">
       <button class="line-header" onclick="toggleMlLine('${line.id}')" aria-expanded="${autoOpen}">
@@ -2759,17 +2789,136 @@ function renderJalurMl(view, q){
   return `<div class="line-list">${cards}</div>
     <p class="attr">${ic('info')}<span>${ML_ATTR}</span></p>`;
 }
+function clearJalurOpenRoute(){
+  jalurState.openRoute = null; jalurState.openRouteDir = null; jalurState.openRouteSegFrom = null;
+}
+/* Accordion Jalur: membuka satu kartu menutup kartu lain yang sedang
+   terbuka (rute bus, jalur KRL, dan jalur MRT/LRT sama-sama .line-item). */
+function closeOtherJalurCards(item){
+  document.querySelectorAll('#jalurWrap .line-item.open').forEach(el => {
+    if(el === item) return;
+    toggleOpen(el, false);
+    const head = el.querySelector('.line-header,.tj-route-head');
+    if(head) head.setAttribute('aria-expanded', 'false');
+    const list = el.querySelector('.sl-list,.jalur-route-body');
+    if(list) setTimeout(() => { if(!el.classList.contains('open')) list.innerHTML = ''; }, 420);
+  });
+}
+function scrollJalurCard(item){
+  /* Tunggu animasi buka/tutup selesai dulu: kartu yang menutup di atasnya
+     menggeser posisi kartu ini, scroll yang dimulai terlalu awal akan
+     mendarat di tengah daftar. Scroll hanya bila kepala kartu akhirnya
+     keluar layar atau terlalu dekat bawah, supaya membuka kartu yang
+     sudah terlihat tidak menggeser halaman tanpa perlu. */
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => {
+    if(!item.isConnected || !item.classList.contains('open')) return;
+    const top = item.getBoundingClientRect().top;
+    if(top < 70 || top > window.innerHeight * 0.55)
+      item.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block:'start' });
+  }, reduced ? 0 : 420);
+}
+/* Isi expansion rute bus di Jalur: pemilih arah (satu arah tampil),
+   lalu daftar halte berurutan dengan garis+dot seragam. Nama halte tidak
+   bisa diketuk; countdown dibuka lewat tombol Countdown per halte. */
+function jalurRouteStopsHtml(route){
+  const sections = routeDirections(route);
+  if(!sections.some(x => x.key === jalurState.openRouteDir))
+    jalurState.openRouteDir = sections[0].key;
+  const sec = sections.find(x => x.key === jalurState.openRouteDir);
+  const segIdx = sections.findIndex(x => x.key === sec.key);
+  const segFrom = jalurState.openRouteSegFrom == null ? segIdx : jalurState.openRouteSegFrom;
+  jalurState.openRouteSegFrom = segIdx;
+  const rc = '#' + (route.col || '0057A8');
+  const seg = sections.length > 1
+    ? `<div class="stop-dir-seg${sections.length === 2 ? ' two' : ''}" role="group" aria-label="Pilih arah pemberhentian" style="--rc:${rc}">${
+        sections.length === 2
+          ? `<span class="stop-seg-thumb" data-idx="${segIdx}" style="transform:translateX(${segFrom*100}%)"></span>` : ''
+      }${
+        sections.map(x => `<button type="button" class="${x.key === sec.key ? 'active' : ''}" aria-pressed="${x.key === sec.key}" onclick="setJalurRouteDir(${route._i},decodeURIComponent('${encArg(x.key)}'))">${ic('arrow')}<span>Ke ${escHtml(x.dest)}</span></button>`).join('')
+      }</div>`
+    : '';
+  if(sections.length === 2 && segFrom !== segIdx){
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const thumb = document.querySelector('#tjRouteItem-' + route._i + ' .stop-seg-thumb');
+      if(thumb) thumb.style.transform = `translateX(${segIdx*100}%)`;
+    }));
+  }
+  const slice = sec.pattern.stops.slice(sec.from, sec.to);
+  const patIdx = TJ_PATTERNS.indexOf(sec.pattern);
+  const rows = slice.map((st, i) => {
+    const name = TJ_STOPS[st[0]];
+    const offMin = Math.round((st[1] - slice[0][1]) / 60);
+    return `<div class="halte-item jalur-stop${i===0||i===slice.length-1?' term':''}">
+      <span class="halte-dot"></span>
+      <span class="halte-name"><span>${escHtml(name)}</span><small>Halte</small></span>
+      <span class="halte-off">${i===0 ? 'awal' : '+' + offMin + ' mnt'}</span>
+      <button type="button" class="cd-btn" onclick="goRouteHalteFromJalur(${route._i},${patIdx},${sec.from + i})" aria-label="Lihat countdown halte ${escHtml(name)} rute ${escHtml(route.c)}">${ic('clock')}<span>Countdown</span></button>
+    </div>`;
+  }).join('');
+  return seg + `<div class="dir-sec" style="--rc:${rc}">
+    <div class="dir-head">
+      <span class="dir-arrow">${ic('arrow')}</span>
+      <span class="dir-head-txt"><b>Ke ${escHtml(sec.dest)}</b>
+      <small>${slice.length} halte · Bus ${headwayLabel(sec.pattern)} · Operasional ${windowLabel(sec.pattern)}</small></span>
+    </div>
+    <div class="halte-list">${rows}</div>
+  </div>`;
+}
+function toggleJalurRoute(i){
+  const item = $('tjRouteItem-' + i); if(!item) return;
+  const willOpen = jalurState.openRoute !== i;
+  const prev = jalurState.openRoute;
+  if(willOpen){
+    closeOtherJalurCards(item);
+    jalurState.openRoute = i; jalurState.openRouteDir = null; jalurState.openRouteSegFrom = null;
+    const body = item.querySelector('.jalur-route-body');
+    if(body) body.innerHTML = jalurRouteStopsHtml(TJ_ROUTES[i]);
+    toggleOpen(item, true);
+    scrollJalurCard(item);
+  } else {
+    clearJalurOpenRoute();
+    toggleOpen(item, false);
+    const body = item.querySelector('.jalur-route-body');
+    if(body) setTimeout(() => { if(!item.classList.contains('open')) body.innerHTML = ''; }, 420);
+  }
+  const head = item.querySelector('.tj-route-head');
+  if(head){
+    head.setAttribute('aria-expanded', String(willOpen));
+    const r = TJ_ROUTES[i];
+    head.setAttribute('aria-label',
+      (willOpen ? 'Sembunyikan' : 'Lihat') + ' pemberhentian rute ' + r.c + ' ' + r.n);
+  }
+  if(willOpen && prev != null && prev !== i){
+    const prevHead = document.querySelector('#tjRouteItem-' + prev + ' .tj-route-head');
+    if(prevHead){
+      const pr = TJ_ROUTES[prev];
+      prevHead.setAttribute('aria-label', 'Lihat pemberhentian rute ' + pr.c + ' ' + pr.n);
+    }
+  }
+}
+function setJalurRouteDir(i, key){
+  if(jalurState.openRoute !== i) return;
+  const sections = routeDirections(TJ_ROUTES[i]);
+  jalurState.openRouteSegFrom = sections.findIndex(x => x.key === jalurState.openRouteDir);
+  jalurState.openRouteDir = key;
+  const item = $('tjRouteItem-' + i);
+  const body = item && item.querySelector('.jalur-route-body');
+  if(body) body.innerHTML = jalurRouteStopsHtml(TJ_ROUTES[i]);
+}
 function openJalurCat(view){
   jalurState.view = view; jalurState.q = ''; jalurState.cat = 'Semua'; jalurState.limit = 30;
+  clearJalurOpenRoute();
   renderJalur();
   window.scrollTo({ top:0, behavior:'smooth' });
 }
 function backToJalurCats(){
   jalurState.view = null; jalurState.q = ''; jalurState.cat = 'Semua'; jalurState.limit = 30;
+  clearJalurOpenRoute();
   renderJalur();
   window.scrollTo({ top:0, behavior:'smooth' });
 }
-function setJalurCat(cat){ jalurState.cat = cat; jalurState.limit = 30; renderJalur(); }
+function setJalurCat(cat){ jalurState.cat = cat; jalurState.limit = 30; clearJalurOpenRoute(); renderJalur(); }
 /* baris filter kategori satu baris geser: chip aktif selalu tampak */
 function scrollCatRow(){
   const row = document.querySelector('.cat-row'); if(!row) return;
@@ -2793,6 +2942,7 @@ function bindJalurSearch(){
   const input = $('jalurQ'); if(!input) return;
   input.addEventListener('input', e => {
     jalurState.q = e.target.value; jalurState.limit = 30;
+    clearJalurOpenRoute();
     const pos = e.target.selectionStart;
     renderJalur();
     const n = $('jalurQ'); if(n){ n.focus(); n.setSelectionRange(pos, pos); }
@@ -2828,9 +2978,10 @@ function renderJalur(){
     return;
   }
 
-  /* di dalam KRL: daftar jalur, ketuk jalur -> stasiun, ketuk stasiun -> countdown */
+  /* di dalam KRL: daftar jalur, ketuk jalur -> stasiun dibuka di tempat,
+     countdown lewat tombol Countdown per stasiun */
   if(view === 'krl'){
-    wrap.innerHTML = jalurBackBar('krl', LINES_DATA.length + ' jalur · ketuk stasiun untuk countdown')
+    wrap.innerHTML = jalurBackBar('krl', LINES_DATA.length + ' jalur · ketuk jalur untuk lihat stasiunnya')
       + jalurSearchBox('Cari jalur atau stasiun')
       + `<div class="line-list" id="lineList"></div>`;
     renderRute(q);
@@ -2838,17 +2989,18 @@ function renderJalur(){
     return;
   }
 
-  /* di dalam MRT / LRT: daftar jalur, ketuk jalur -> stasiun, ketuk stasiun -> countdown */
+  /* di dalam MRT / LRT: sama seperti KRL, stasiun dibuka di tempat */
   if(view === 'mrt' || view === 'lrt'){
     const nLines = ML_LINES.filter(l => view === 'mrt' ? l.mode === 'mrt' : l.mode !== 'mrt').length;
-    wrap.innerHTML = jalurBackBar(view, nLines + ' jalur · ketuk stasiun untuk countdown')
+    wrap.innerHTML = jalurBackBar(view, nLines + ' jalur · ketuk jalur untuk lihat stasiunnya')
       + jalurSearchBox('Cari jalur atau stasiun')
       + renderJalurMl(view, q);
     bindJalurSearch();
     return;
   }
 
-  /* di dalam Transjakarta / Mikrotrans: daftar rute + pemberhentian di detailnya */
+  /* di dalam Transjakarta / Mikrotrans: daftar rute, pemberhentian dibuka
+     langsung di tempat (accordion satu per satu), tetap di tab Jalur */
   const isMikro = view === 'mikro';
   let list = TJ_ROUTES.filter(r => isMikro ? r.d === 'Mikrotrans' : r.d !== 'Mikrotrans');
   if(!isMikro && jalurState.cat !== 'Semua') list = list.filter(r => r.d === jalurState.cat);
@@ -2872,11 +3024,16 @@ function renderJalur(){
       </div>`
     + `<div class="line-list">${shown.map((r,ri) => {
         const p = defaultPattern(r);
-        return `<button class="tj-route-item" style="--i:${Math.min(ri,12)}" onclick="goRouteFromJalur(${r._i})">
-          ${badge(r,true)}
-          <span class="tj-route-txt"><b>${escHtml(r.n)}</b>
-          <small>${icf(r.d === 'Mikrotrans' ? 'van' : 'bus')}${escHtml(CAT_LABEL[r.d] || r.d)} · Bus ${headwayLabel(p)}</small><small>${ic('clock')}Operasional: ${windowLabel(p)}</small></span>
-          ${ic('chev-r','chev')}</button>`;
+        const open = jalurState.openRoute === r._i;
+        return `<div class="line-item tj-route-card${open ? ' open' : ''}" id="tjRouteItem-${r._i}" style="--lc:#${r.col || '0057A8'};--i:${Math.min(ri,12)}">
+          <button type="button" class="tj-route-head" onclick="toggleJalurRoute(${r._i})" aria-expanded="${open}" aria-label="${open ? 'Sembunyikan' : 'Lihat'} pemberhentian rute ${escHtml(r.c)} ${escHtml(r.n)}">
+            ${badge(r,true)}
+            <span class="tj-route-txt"><b>${escHtml(r.n)}</b>
+            <small>${icf(r.d === 'Mikrotrans' ? 'van' : 'bus')}${escHtml(CAT_LABEL[r.d] || r.d)} · Bus ${headwayLabel(p)}</small><small>${ic('clock')}Operasional: ${windowLabel(p)}</small></span>
+            ${ic('chev','tj-route-chev')}
+          </button>
+          <div class="collapse"><div><div class="jalur-route-body">${open ? jalurRouteStopsHtml(r) : ''}</div></div></div>
+        </div>`;
       }).join('') || `<div class="empty-state" style="padding:34px 20px"><div class="empty-icon" style="width:68px;height:68px;margin-bottom:14px">${ic('map')}</div><p>Tidak ada rute yang cocok.<br>Coba kata kunci lain.</p></div>`}</div>`
     + (list.length > shown.length
         ? `<button class="btn-soft wide" onclick="jalurMore()">${ic('list')}Tampilkan lebih banyak (${list.length - shown.length} lagi)</button>` : '')
@@ -3174,6 +3331,7 @@ function resetJadwal(){
   mlState.stop = null; mlState.dir = 'ALL';
   mlState.showStops = false; mlState.stopDir = null; mlState.stopAnim = false;
   jalurReturn = null;
+  $('krlBackLink').innerHTML = '';
   searchFilter = 'Semua';
   showSelection(null); /* beranda: pencarian + favorit/riwayat, detail disembunyikan */
   $('tjDetail').innerHTML = '';
@@ -3208,6 +3366,7 @@ function resetRute(){
 }
 function resetJalur(){
   jalurState.view = null; jalurState.q = ''; jalurState.cat = 'Semua'; jalurState.limit = 30;
+  clearJalurOpenRoute(); /* expansion pemberhentian ikut tertutup */
   jalurReturn = null;
   jalurKrlQ = '';
   renderJalur(); /* daftar moda awal; pencarian/filter/expand ikut bersih */
@@ -3312,15 +3471,19 @@ let jalurKrlQ = '';
 function lineStationRows(stations){
   return stations.map(n => {
     const real = Object.keys(DISPLAY_NAME).find(k => DISPLAY_NAME[k] === n) || n;
-    return `<button class="sl-item" onclick="goStation('${esc(real)}')"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(n)}</span><small>Stasiun</small></span>${ic('chev-r','sl-chev')}</button>`;
+    return `<div class="sl-item jalur-stop"><span class="sl-dot"></span><span class="sl-name"><span>${escHtml(n)}</span><small>Stasiun</small></span><button type="button" class="cd-btn" onclick="goStationFromJalur('${esc(real)}')" aria-label="Lihat countdown stasiun ${escHtml(n)}">${ic('clock')}<span>Countdown</span></button></div>`;
   }).join('');
 }
 function toggleLine(idx){
   const item = $('lineItem' + idx); if(!item) return;
   const list = item.querySelector('.sl-list');
   const willOpen = !item.classList.contains('open');
-  if(willOpen && list) list.innerHTML = lineStationRows(LINES_DATA[idx].stations);
+  if(willOpen){
+    closeOtherJalurCards(item); /* satu jalur terbuka pada satu waktu */
+    if(list) list.innerHTML = lineStationRows(LINES_DATA[idx].stations);
+  }
   toggleOpen(item, willOpen);
+  if(willOpen) scrollJalurCard(item);
   const head = item.querySelector('.line-header');
   if(head) head.setAttribute('aria-expanded', String(willOpen));
   if(!willOpen && list) setTimeout(() => {
@@ -3340,15 +3503,16 @@ function renderRute(q){
         STATIONS.some(s => dn(s) === n && stationMatches(s, lower))));
   /* Saat mencari, hanya stasiun yang cocok yang ditampilkan (maks 30 total).
      Tanpa pencarian, tidak ada baris stasiun yang dirender sebelum jalur diketuk. */
-  let budget = 30;
-  const karetNote = isKaretQuery(lower) ? karetNoteHtml("goStation('BNI City (Sudirman Baru)')") : '';
+  let budget = 30, openedOnce = false;
+  const karetNote = isKaretQuery(lower) ? karetNoteHtml("goStationFromJalur('BNI City (Sudirman Baru)')") : '';
   el.innerHTML = karetNote + (lines.map(({line, idx}) => {
     const c = lc(line.key);
     const matched = lower ? line.stations.filter(n => n.toLowerCase().includes(nameQ) ||
       STATIONS.some(s => dn(s) === n && stationMatches(s, lower))) : [];
     const shown = matched.slice(0, Math.max(0, budget));
     budget -= shown.length;
-    const autoOpen = shown.length > 0;
+    const autoOpen = shown.length > 0 && !openedOnce;
+    if(autoOpen) openedOnce = true;
     return `<div class="line-item${autoOpen ? ' open' : ''}" id="lineItem${idx}" style="--lc:${c};--i:${idx}">
       <button class="line-header" onclick="toggleLine(${idx})" aria-expanded="${autoOpen}">
         ${krlCode(line.key)}
@@ -3448,12 +3612,14 @@ function selectStation(name){
   if(name === 'Karet') name = 'BNI City (Sudirman Baru)';
   curStation = name; curDir = 'ALL';
   showSelection('krl');
+  $('krlBackLink').innerHTML = jalurBackLink();
   setCard(placeLabel('krl', dn(name)), stationColor(name), 'Stasiun KRL kamu');
   tjState.route = null; tjState.halte = null; tjState.stopDir = null;
   $('krlFavBtn').innerHTML = favBtnHtml(currentPick());
   buildDirTabs();
   render();
   if(activeTab !== 'jadwal') switchTab('jadwal');
+  window.scrollTo({ top:0, behavior:'smooth' });
 }
 
 /* ===== SEARCH ===== */
