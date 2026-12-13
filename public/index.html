@@ -1252,9 +1252,9 @@ input,select,textarea,.search-input,.jalur-search input,.dir-search input{font-s
 
 <nav class="bottom-nav" aria-label="Navigasi utama">
   <span class="nav-pill" id="navPill"></span>
-  <button class="bnav-item active" id="btnJadwal" onclick="switchTab('jadwal')"><i class="ph-fill ph-clock ic"></i><span>Jadwal</span></button>
-  <button class="bnav-item" id="btnRute" onclick="switchTab('rute')"><i class="ph ph-navigation-arrow ic"></i><span>Rute</span></button>
-  <button class="bnav-item" id="btnJalur" onclick="switchTab('jalur')"><i class="ph ph-list ic"></i><span>Jalur</span></button>
+  <button class="bnav-item active" id="btnJadwal" onclick="onNavTap('jadwal')"><i class="ph-fill ph-clock ic"></i><span>Jadwal</span></button>
+  <button class="bnav-item" id="btnRute" onclick="onNavTap('rute')"><i class="ph ph-navigation-arrow ic"></i><span>Rute</span></button>
+  <button class="bnav-item" id="btnJalur" onclick="onNavTap('jalur')"><i class="ph ph-list ic"></i><span>Jalur</span></button>
 </nav>
 
 <!-- SEARCH OVERLAY -->
@@ -3135,7 +3135,7 @@ function updateClock(){
 /* ===== TABS ===== */
 const TABS = ['jadwal','rute','jalur'];
 const TAB_TITLE = { jadwal:'Jadwal', rute:'Cek Rute', jalur:'Jalur' };
-function switchTab(tab){
+function switchTab(tab, forceAnim){
   const prev = activeTab;
   activeTab = tab;
   TABS.forEach(t => {
@@ -3143,8 +3143,9 @@ function switchTab(tab){
     const show = t === tab;
     if(show){
       pg.hidden = false;
-      if(prev !== tab){
-        const dir = TABS.indexOf(tab) > TABS.indexOf(prev) ? 'enter-r' : 'enter-l';
+      if(prev !== tab || forceAnim){
+        const dir = prev === tab ? 'enter'
+          : TABS.indexOf(tab) > TABS.indexOf(prev) ? 'enter-r' : 'enter-l';
         pg.classList.remove('enter','enter-r','enter-l'); void pg.offsetWidth; pg.classList.add(dir);
       }
     } else pg.hidden = true;
@@ -3156,9 +3157,68 @@ function switchTab(tab){
   if(typeof updateHeaderTitle === 'function') updateHeaderTitle(); else $('headerTitle').textContent = TAB_TITLE[tab];
   $('navPill').style.transform = `translateX(${TABS.indexOf(tab)*100}%)`;
   if(tab !== 'jalur') requestAnimationFrame(positionBadges);
-  if(tab === 'rute' && !plan.started && plan.from && plan.to){
-    plan.started = true; runPlan();
-  }
+}
+
+/* ===== RESET TAB DARI NAVIGATION BAR =====
+   Setiap ketukan tab di navigation bar (tab yang sama maupun pindah tab)
+   mengembalikan tab tujuan ke layar awalnya, tanpa reload halaman dan
+   tanpa tombol back. Ini hanya untuk ketukan navigation bar: perpindahan
+   internal lewat switchTab (mis. ketuk stasiun di Jalur membuka countdown
+   di Jadwal, atau tautan "Kembali ke ..." dari detail) tidak ikut reset.
+   Favorit & riwayat localStorage adalah data user, tidak disentuh. */
+function resetJadwal(){
+  curStation = null; curDir = 'ALL';
+  tjState.route = null; tjState.halte = null; tjState.dir = 'ALL';
+  tjState.showStops = false; tjState.stopDir = null; tjState.stopAnim = false;
+  tjState.stopSegFrom = null; tjState.stopSegIdx = null;
+  mlState.stop = null; mlState.dir = 'ALL';
+  mlState.showStops = false; mlState.stopDir = null; mlState.stopAnim = false;
+  jalurReturn = null;
+  searchFilter = 'Semua';
+  showSelection(null); /* beranda: pencarian + favorit/riwayat, detail disembunyikan */
+  $('tjDetail').innerHTML = '';
+  $('trainList').innerHTML = '';
+  $('krlDirBtn').innerHTML = ''; $('krlFavBtn').innerHTML = '';
+  $('dirBar').hidden = true;
+  $('heroSection').hidden = true; $('listSection').hidden = true; $('noTrains').hidden = true;
+  const hcd = $('heroCD');
+  hcd.removeAttribute('data-arrival'); hcd.textContent = '--:--'; hcd.className = 'hero-cd';
+  delete $('heroCard').dataset.key;
+  /* kartu pencarian kembali ke teks bergeser awal */
+  $('gsRotator').hidden = false; $('gsSelected').hidden = true; $('scDot').hidden = true;
+  $('scName').textContent = 'Pilih halte atau stasiun';
+  $('scLabel').textContent = 'Halte atau Stasiun kamu';
+  $('scIcon').className = 'ph ph-magnifying-glass ic gs-icon';
+  const card = $('stationCard');
+  card.classList.remove('has-selection');
+  card.setAttribute('aria-label', 'Cari halte atau stasiun');
+}
+function resetRute(){
+  planToken++; /* batalkan perhitungan rute yang sedang berjalan */
+  plan.results = []; plan.cursor = 0; plan.key = ''; plan.start = null;
+  plan.timeTouched = false; plan.timeH = 8; plan.timeM = 0;
+  setPlanPlace('from', null, true);
+  setPlanPlace('to', null, true);
+  setTimeMode('now'); /* segmen waktu + picker jam kembali ke awal */
+  $('planOut').innerHTML = '';
+  const inputs = document.querySelector('.plan-inputs');
+  if(inputs) inputs.classList.remove('swapping');
+  const swapIc = document.querySelector('.swap-btn .ic');
+  if(swapIc){ swapIc._r = 0; swapIc.style.transform = ''; }
+}
+function resetJalur(){
+  jalurState.view = null; jalurState.q = ''; jalurState.cat = 'Semua'; jalurState.limit = 30;
+  jalurReturn = null;
+  jalurKrlQ = '';
+  renderJalur(); /* daftar moda awal; pencarian/filter/expand ikut bersih */
+}
+function onNavTap(tab){
+  closeSearch(); closeDirSheet(); closeTimeSheet();
+  if(tab === 'jadwal') resetJadwal();
+  else if(tab === 'rute') resetRute();
+  else if(tab === 'jalur') resetJalur();
+  switchTab(tab, true);
+  window.scrollTo(0, 0);
 }
 
 /* ===== TIMELINE (bullet kereta berjalan) ===== */
@@ -3863,8 +3923,10 @@ function swapPlan(){
   const f = plan.from, t = plan.to;
   const inputs = document.querySelector('.plan-inputs');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const token = planToken; /* reset tab Rute membatalkan tukar yang tertunda */
   const finish = () => {
     inputs.classList.remove('swapping');
+    if(token !== planToken) return;
     setPlanPlace('from', t, true);
     setPlanPlace('to', f, true);
     if(plan.from && plan.to) runPlan();
@@ -4148,10 +4210,8 @@ switchTab('jadwal');
 $('navPill').style.transition = 'none'; $('navPill').style.transform = `translateX(${TABS.indexOf(activeTab)*100}%)`;
 requestAnimationFrame(() => $('navPill').style.transition = '');
 
-/* Cek Rute mulai dari contoh Manggarai–Bogor; perhitungannya baru jalan
-   saat tab Rute pertama dibuka supaya halaman Jadwal tetap ringan. */
-setPlanPlace('from', { type:'krl', name:'Manggarai' }, true);
-setPlanPlace('to', { type:'krl', name:'Bogor' }, true);
+/* Cek Rute mulai dari form Dari/Ke kosong; perhitungan baru jalan setelah
+   asal dan tujuan dipilih user. */
 
 setInterval(tickSecond, 1000);
 setInterval(fullRefresh, 30000);
